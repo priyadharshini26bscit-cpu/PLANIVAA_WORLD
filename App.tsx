@@ -50,6 +50,9 @@ function PlanivaShell() {
     null
   );
   const [festModalOpen, setFestModalOpen] = useState(false);
+  const [festModalMode, setFestModalMode] = useState<'list' | 'create' | 'edit'>(
+    'list'
+  );
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [infoModalOpen, setInfoModalOpen] = useState(false);
   const [infoTarget, setInfoTarget] = useState<{
@@ -135,6 +138,11 @@ function PlanivaShell() {
     ? state.festivals.find((f) => f.id === selectedFestivalId) ?? null
     : null;
 
+  const openFestivalModal = (mode: 'list' | 'create' | 'edit' = 'list') => {
+    setFestModalMode(mode);
+    setFestModalOpen(true);
+  };
+
   const openFestivalDetails = (festival: Festival) => {
     setSelectedFestivalId(festival.id);
   };
@@ -147,12 +155,13 @@ function PlanivaShell() {
           festival={detailsFestival}
           onBack={() => setSelectedFestivalId(null)}
           onNavigateTab={setActiveTab}
-          onEditFestival={() => setFestModalOpen(true)}
+          onEditFestival={() => openFestivalModal('edit')}
           onAddEvent={openAddEvent}
           onEditEvent={openEditEvent}
         />
         <FestivalModal
           visible={festModalOpen}
+          initialMode={festModalMode}
           onClose={() => setFestModalOpen(false)}
         />
         <EventModal
@@ -190,7 +199,7 @@ function PlanivaShell() {
 
           <View style={styles.headerActions}>
             <TouchableOpacity
-              onPress={() => setFestModalOpen(true)}
+              onPress={() => openFestivalModal('list')}
               activeOpacity={0.8}
               style={[
                 styles.festChip,
@@ -260,7 +269,8 @@ function PlanivaShell() {
               onQuickAddExpense={openAddExpense}
               onEditEvent={openEditEvent}
               onEditTask={openEditTask}
-              onOpenFestivals={() => setFestModalOpen(true)}
+              onOpenFestivals={() => openFestivalModal('list')}
+              onCreateFestival={() => openFestivalModal('create')}
               onOpenFestivalInfo={openFestivalInfo}
               onOpenFestivalDetails={openFestivalDetails}
             />
@@ -268,7 +278,7 @@ function PlanivaShell() {
           {activeTab === 'dashboard' && (
             <DashboardScreen
               onNavigate={setActiveTab}
-              onOpenFestivals={() => setFestModalOpen(true)}
+              onOpenFestivals={() => openFestivalModal('create')}
               onAddEvent={openAddEvent}
               onAddTask={openAddTask}
               onEditTask={openEditTask}
@@ -292,7 +302,7 @@ function PlanivaShell() {
             <BudgetScreen
               onAddExpense={openAddExpense}
               onEditExpense={openEditExpense}
-              onEditFestival={() => setFestModalOpen(true)}
+              onEditFestival={() => openFestivalModal('edit')}
             />
           )}
         </View>
@@ -304,6 +314,7 @@ function PlanivaShell() {
       {/* Modals */}
       <FestivalModal
         visible={festModalOpen}
+        initialMode={festModalMode}
         onClose={() => setFestModalOpen(false)}
       />
       <EventModal

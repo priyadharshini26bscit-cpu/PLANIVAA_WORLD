@@ -24,7 +24,11 @@ type Action =
   | { type: 'RESET_DEMO' }
   | { type: 'SET_THEME'; payload: ThemeMode }
   | { type: 'SET_ACTIVE_FESTIVAL'; payload: string }
-  | { type: 'ADD_FESTIVAL'; payload: Omit<Festival, 'id'> }
+  | {
+      type: 'ADD_FESTIVAL';
+      payload: Omit<Festival, 'id'>;
+      starterTasks?: Array<Omit<FestTask, 'id' | 'festivalId'>>;
+    }
   | { type: 'UPDATE_FESTIVAL'; payload: Festival }
   | { type: 'DELETE_FESTIVAL'; payload: string }
   | { type: 'ADD_EVENT'; payload: Omit<FestEvent, 'id' | 'festivalId'> }
@@ -71,10 +75,16 @@ function reducer(state: PlanivaState, action: Action): PlanivaState {
         ...action.payload,
         id: createId('fest'),
       };
+      const addedTasks: FestTask[] = (action.starterTasks ?? []).map((task) => ({
+        ...task,
+        id: createId('tsk'),
+        festivalId: newFestival.id,
+      }));
       return {
         ...state,
         festivals: [newFestival, ...state.festivals],
         activeFestivalId: newFestival.id,
+        tasks: addedTasks.length > 0 ? [...addedTasks, ...state.tasks] : state.tasks,
       };
     }
 
@@ -205,7 +215,10 @@ interface PlanivaContextValue {
   toggleTheme: () => void;
   resetDemoData: () => void;
   setActiveFestival: (id: string) => void;
-  addFestival: (festival: Omit<Festival, 'id'>) => void;
+  addFestival: (
+    festival: Omit<Festival, 'id'>,
+    starterTasks?: Array<Omit<FestTask, 'id' | 'festivalId'>>
+  ) => void;
   updateFestival: (festival: Festival) => void;
   deleteFestival: (id: string) => void;
   addEvent: (event: Omit<FestEvent, 'id' | 'festivalId'>) => void;
@@ -298,9 +311,15 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
     dispatch({ type: 'SET_ACTIVE_FESTIVAL', payload: id });
   }, []);
 
-  const addFestival = useCallback((festival: Omit<Festival, 'id'>) => {
-    dispatch({ type: 'ADD_FESTIVAL', payload: festival });
-  }, []);
+  const addFestival = useCallback(
+    (
+      festival: Omit<Festival, 'id'>,
+      starterTasks?: Array<Omit<FestTask, 'id' | 'festivalId'>>
+    ) => {
+      dispatch({ type: 'ADD_FESTIVAL', payload: festival, starterTasks });
+    },
+    []
+  );
 
   const updateFestival = useCallback((festival: Festival) => {
     dispatch({ type: 'UPDATE_FESTIVAL', payload: festival });

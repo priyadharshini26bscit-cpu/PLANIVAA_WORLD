@@ -44,6 +44,7 @@ interface HomeScreenProps {
   onEditEvent: (event: FestEvent) => void;
   onEditTask: (task: FestTask) => void;
   onOpenFestivals: () => void;
+  onCreateFestival: () => void;
   onOpenFestivalInfo: (festival?: Festival) => void;
   onOpenFestivalDetails: (festival: Festival) => void;
 }
@@ -56,6 +57,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onEditEvent,
   onEditTask,
   onOpenFestivals,
+  onCreateFestival,
   onOpenFestivalInfo,
   onOpenFestivalDetails,
 }) => {
@@ -509,7 +511,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {/* Add New Festival Card */}
         <TouchableOpacity
           activeOpacity={0.82}
-          onPress={onOpenFestivals}
+          onPress={onCreateFestival}
           style={[
             styles.addFestCard,
             {

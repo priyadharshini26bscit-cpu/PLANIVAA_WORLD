@@ -63,10 +63,28 @@ export function formatCountdownLabel(dateStr: string): {
 export function addDaysToISO(daysFromNow: number): string {
   const d = new Date();
   d.setDate(d.getDate() + daysFromNow);
+  return formatDateToISO(d);
+}
+
+export function addDaysFromISO(baseISO: string, daysToAdd: number): string {
+  const parsed = parseISODate(baseISO);
+  if (!parsed) return addDaysToISO(daysToAdd);
+  parsed.setDate(parsed.getDate() + daysToAdd);
+  return formatDateToISO(parsed);
+}
+
+function formatDateToISO(d: Date): string {
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+}
+
+export function isEndBeforeStart(startISO: string, endISO: string): boolean {
+  const start = parseISODate(startISO);
+  const end = parseISODate(endISO);
+  if (!start || !end) return false;
+  return end.getTime() < start.getTime();
 }
 
 export function isValidISODate(dateStr: string): boolean {

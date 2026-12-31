@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Image,
   StyleSheet,
   Text,
   TextInput,
@@ -7,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { getFestivalCoverImage } from '../festivalImages';
 import { usePlaniva } from '../store';
 import { FESTIVAL_CATEGORY_META } from '../theme';
 import {
@@ -16,20 +18,60 @@ import {
   Festival,
   FestivalCategory,
 } from '../types';
-import { addDaysToISO, formatShortDate, isValidISODate } from '../utils';
+import {
+  addDaysFromISO,
+  addDaysToISO,
+  formatDateRange,
+  formatShortDate,
+  isEndBeforeStart,
+  isValidISODate,
+} from '../utils';
 import { ConfirmDeleteButton } from './ConfirmDeleteButton';
 import { ModalSheet } from './ModalSheet';
 import { SearchBar } from './SearchBar';
 
 interface FestivalModalProps {
   visible: boolean;
+  initialMode?: 'list' | 'create' | 'edit';
   onClose: () => void;
 }
 
 type ModalMode = 'list' | 'create' | 'edit';
 
+const STARTER_TASKS = [
+  {
+    title: 'Confirm campus venue & faculty permissions',
+    assignee: 'Me',
+    dueLabel: 'Week 1',
+    priority: 'High' as const,
+    done: false,
+  },
+  {
+    title: 'Design event poster & share with student clubs',
+    assignee: 'Team',
+    dueLabel: 'Week 1',
+    priority: 'Medium' as const,
+    done: false,
+  },
+  {
+    title: 'Assign volunteer roles & event-day shifts',
+    assignee: 'Team',
+    dueLabel: 'Week 2',
+    priority: 'Medium' as const,
+    done: false,
+  },
+  {
+    title: 'Review budget estimate & vendor quotes',
+    assignee: 'Me',
+    dueLabel: 'Before fest',
+    priority: 'High' as const,
+    done: false,
+  },
+];
+
 export const FestivalModal: React.FC<FestivalModalProps> = ({
   visible,
+  initialMode = 'list',
   onClose,
 }) => {
   const {
@@ -56,42 +98,28 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
   const [teamSize, setTeamSize] = useState('6');
   const [currency, setCurrency] = useState('₹');
   const [accentColor, setAccentColor] = useState(ACCENT_OPTIONS[0]);
+  const [includeStarterTasks, setIncludeStarterTasks] = useState(true);
   const [error, setError] = useState('');
   const [resetArmed, setResetArmed] = useState(false);
 
-  useEffect(() => {
-    if (visible) {
-      setMode('list');
-      setSearchQuery('');
-      setError('');
-      setResetArmed(false);
-    }
-  }, [visible]);
-
-  useEffect(() => {
-    if (!resetArmed) return;
-    const t = setTimeout(() => setResetArmed(false), 3500);
-    return () => clearTimeout(t);
-  }, [resetArmed]);
-
-  const openCreate = () => {
+  const loadCreateDefaults = () => {
     setName('');
     setCategory('Cultural');
     setCampus('');
     setTagline('Student Festival');
     setDescription('');
-    const nextDate = addDaysToISO(21);
+    const nextDate = addDaysToISO(14);
     setDate(nextDate);
-    setEndDate(nextDate);
+    setEndDate(addDaysFromISO(nextDate, 1));
     setBudgetLimit('15000');
     setTeamSize('6');
     setCurrency(activeFestival.currency || '₹');
-    setAccentColor(ACCENT_OPTIONS[1]);
+    setAccentColor(FESTIVAL_CATEGORY_META.Cultural.color);
+    setIncludeStarterTasks(true);
     setError('');
-    setMode('create');
   };
 
-  const openEdit = (fest: Festival) => {
+  const loadEditDefaults = (fest: Festival) => {
     setName(fest.name);
     setCategory(fest.category);
     setCampus(fest.campus);
@@ -104,7 +132,55 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
     setCurrency(fest.currency);
     setAccentColor(fest.accentColor);
     setError('');
+  };
+
+  useEffect(() => {
+    if (!visible) return;
+    setSearchQuery('');
+    setResetArmed(false);
+    setError('');
+    if (initialMode === 'create') {
+      loadCreateDefaults();
+      setMode('create');
+    } else if (initialMode === 'edit') {
+      loadEditDefaults(activeFestival);
+      setMode('edit');
+    } else {
+      setMode('list');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, initialMode]);
+
+  useEffect(() => {
+    if (!resetArmed) return;
+    const t = setTimeout(() => setResetArmed(false), 3500);
+    return () => clearTimeout(t);
+  }, [resetArmed]);
+
+  const openCreate = () => {
+    loadCreateDefaults();
+    setMode('create');
+  };
+
+  const openEdit = (fest: Festival) => {
+    loadEditDefaults(fest);
     setMode('edit');
+  };
+
+  const applyStartOffset = (daysFromNow: number) => {
+    const start = addDaysToISO(daysFromNow);
+    setDate(start);
+    if (!isValidISODate(endDate) || isEndBeforeStart(start, endDate)) {
+      setEndDate(start);
+    }
+    setError('');
+  };
+
+  const applyDurationDays = (days: number) => {
+    const base = isValidISODate(date) ? date : addDaysToISO(14);
+    setDate(base);
+    setEndDate(addDaysFromISO(base, Math.max(0, days - 1)));
+    setError('');
   };
 
   const handleSave = () => {
@@ -114,13 +190,25 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
       return;
     }
     if (!isValidISODate(date)) {
-      setError('Use date format YYYY-MM-DD (e.g. 2027-01-15).');
+      setError('Start date must use YYYY-MM-DD (e.g. 2027-01-15).');
       return;
     }
-    const parsedBudget = Math.max(0, Number(budgetLimit) || 0);
-    const parsedTeam = Math.max(1, Math.min(200, Math.round(Number(teamSize) || 1)));
+    if (endDate.trim() && !isValidISODate(endDate)) {
+      setError('End date must use YYYY-MM-DD (e.g. 2027-01-16).');
+      return;
+    }
+    const finalEndDate = endDate.trim() ? endDate.trim() : date.trim();
+    if (isEndBeforeStart(date.trim(), finalEndDate)) {
+      setError('End date cannot be earlier than the start date.');
+      return;
+    }
 
-    const finalEndDate = isValidISODate(endDate) ? endDate.trim() : date.trim();
+    const parsedBudget = Math.max(0, Number(budgetLimit) || 0);
+    const parsedTeam = Math.max(
+      1,
+      Math.min(200, Math.round(Number(teamSize) || 1))
+    );
+
     const payload = {
       name: trimmedName,
       category,
@@ -136,11 +224,15 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
     };
 
     if (mode === 'create') {
-      addFestival(payload);
+      addFestival(payload, includeStarterTasks ? STARTER_TASKS : undefined);
       onClose();
     } else {
       updateFestival({ ...payload, id: activeFestival.id });
-      setMode('list');
+      if (initialMode === 'edit') {
+        onClose();
+      } else {
+        setMode('list');
+      }
     }
   };
 
@@ -158,13 +250,22 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
     mode === 'list'
       ? 'Your Festivals'
       : mode === 'create'
-      ? 'Create Festival'
-      : 'Edit Festival';
+      ? 'Plan a New Festival'
+      : 'Edit Festival Plan';
 
   const subtitle =
     mode === 'list'
-      ? 'Switch festivals, edit details, or start a new one'
-      : 'Keep details simple — you can update anytime';
+      ? 'Switch festivals, edit details, or start a new plan'
+      : 'Add name, category, description, and dates';
+
+  const previewDate = isValidISODate(date)
+    ? formatDateRange(
+        date,
+        isValidISODate(endDate) && !isEndBeforeStart(date, endDate)
+          ? endDate
+          : date
+      )
+    : 'Pick dates';
 
   return (
     <ModalSheet visible={visible} title={title} subtitle={subtitle} onClose={onClose}>
@@ -185,91 +286,94 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
                   .includes(q);
               })
               .map((fest) => {
-              const isActive = fest.id === activeFestival.id;
-              return (
-                <TouchableOpacity
-                  key={fest.id}
-                  activeOpacity={0.82}
-                  onPress={() => {
-                    setActiveFestival(fest.id);
-                    onClose();
-                  }}
-                  style={[
-                    styles.festRow,
-                    {
-                      backgroundColor: isActive
-                        ? `${fest.accentColor}14`
-                        : colors.surfaceAlt,
-                      borderColor: isActive ? fest.accentColor : colors.border,
-                    },
-                  ]}
-                >
-                  <View
+                const isActive = fest.id === activeFestival.id;
+                return (
+                  <TouchableOpacity
+                    key={fest.id}
+                    activeOpacity={0.82}
+                    onPress={() => {
+                      setActiveFestival(fest.id);
+                      onClose();
+                    }}
                     style={[
-                      styles.festDot,
-                      { backgroundColor: fest.accentColor },
+                      styles.festRow,
+                      {
+                        backgroundColor: isActive
+                          ? `${fest.accentColor}14`
+                          : colors.surfaceAlt,
+                        borderColor: isActive ? fest.accentColor : colors.border,
+                      },
                     ]}
                   >
-                    <Ionicons name="sparkles" size={16} color="#FFFFFF" />
-                  </View>
-                  <View style={styles.festInfo}>
-                    <View style={styles.festNameRow}>
-                      <Text
-                        style={[styles.festName, { color: colors.text }]}
-                        numberOfLines={1}
-                      >
-                        {fest.name}
-                      </Text>
-                      <View
-                        style={[
-                          styles.catChip,
-                          {
-                            backgroundColor:
-                              state.themeMode === 'dark'
-                                ? FESTIVAL_CATEGORY_META[fest.category].bgDark
-                                : FESTIVAL_CATEGORY_META[fest.category].bgLight,
-                          },
-                        ]}
-                      >
+                    <View
+                      style={[
+                        styles.festDot,
+                        { backgroundColor: fest.accentColor },
+                      ]}
+                    >
+                      <Ionicons name="sparkles" size={16} color="#FFFFFF" />
+                    </View>
+                    <View style={styles.festInfo}>
+                      <View style={styles.festNameRow}>
                         <Text
+                          style={[styles.festName, { color: colors.text }]}
+                          numberOfLines={1}
+                        >
+                          {fest.name}
+                        </Text>
+                        <View
                           style={[
-                            styles.catChipText,
+                            styles.catChip,
                             {
-                              color:
-                                FESTIVAL_CATEGORY_META[fest.category].color,
+                              backgroundColor:
+                                state.themeMode === 'dark'
+                                  ? FESTIVAL_CATEGORY_META[fest.category].bgDark
+                                  : FESTIVAL_CATEGORY_META[fest.category].bgLight,
                             },
                           ]}
                         >
-                          {fest.category}
-                        </Text>
+                          <Text
+                            style={[
+                              styles.catChipText,
+                              {
+                                color:
+                                  FESTIVAL_CATEGORY_META[fest.category].color,
+                              },
+                            ]}
+                          >
+                            {fest.category}
+                          </Text>
+                        </View>
                       </View>
+                      <Text
+                        style={[styles.festMeta, { color: colors.textMuted }]}
+                        numberOfLines={1}
+                      >
+                        {formatShortDate(fest.date)} • {fest.campus}
+                      </Text>
                     </View>
-                    <Text
-                      style={[styles.festMeta, { color: colors.textMuted }]}
-                      numberOfLines={1}
-                    >
-                      {formatShortDate(fest.date)} • {fest.campus}
-                    </Text>
-                  </View>
-                  {isActive && (
-                    <TouchableOpacity
-                      onPress={() => openEdit(fest)}
-                      style={[
-                        styles.editPill,
-                        { backgroundColor: colors.surface, borderColor: colors.border },
-                      ]}
-                      accessibilityLabel="Edit active festival"
-                    >
-                      <Ionicons
-                        name="create-outline"
-                        size={15}
-                        color={colors.text}
-                      />
-                    </TouchableOpacity>
-                  )}
-                </TouchableOpacity>
-              );
-            })}
+                    {isActive && (
+                      <TouchableOpacity
+                        onPress={() => openEdit(fest)}
+                        style={[
+                          styles.editPill,
+                          {
+                            backgroundColor: colors.surface,
+                            borderColor: colors.border,
+                          },
+                        ]}
+                        accessibilityLabel="Edit active festival"
+                      >
+                        <Ionicons
+                          name="create-outline"
+                          size={15}
+                          color={colors.text}
+                        />
+                      </TouchableOpacity>
+                    )}
+                  </TouchableOpacity>
+                );
+              })}
           </View>
 
           <TouchableOpacity
@@ -281,7 +385,7 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
             ]}
           >
             <Ionicons name="add-circle-outline" size={18} color="#FFFFFF" />
-            <Text style={styles.primaryBtnText}>New Festival</Text>
+            <Text style={styles.primaryBtnText}>New Festival Plan</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -308,12 +412,40 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
                 { color: resetArmed ? colors.warning : colors.textMuted },
               ]}
             >
-              {resetArmed ? 'Tap again to restore sample fests' : 'Reset Demo Data'}
+              {resetArmed
+                ? 'Tap again to restore sample fests'
+                : 'Reset Demo Data'}
             </Text>
           </TouchableOpacity>
         </>
       ) : (
         <>
+          {/* Live Cover Preview */}
+          <View style={styles.previewWrap}>
+            <Image
+              source={getFestivalCoverImage(category)}
+              style={styles.previewImg}
+              resizeMode="cover"
+            />
+            <View
+              style={[
+                styles.previewOverlay,
+                { backgroundColor: `${accentColor}A8` },
+              ]}
+            />
+            <View style={styles.previewContent}>
+              <View style={styles.previewPill}>
+                <Text style={styles.previewPillText}>{category}</Text>
+              </View>
+              <Text style={styles.previewTitle} numberOfLines={1}>
+                {name.trim() || 'Your Festival Name'}
+              </Text>
+              <Text style={styles.previewMeta} numberOfLines={1}>
+                {previewDate} • {campus.trim() || 'Campus Grounds'}
+              </Text>
+            </View>
+          </View>
+
           <View style={styles.field}>
             <Text style={[styles.label, { color: colors.textMuted }]}>
               Festival Name *
@@ -427,12 +559,12 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
 
           <View style={styles.field}>
             <Text style={[styles.label, { color: colors.textMuted }]}>
-              Description
+              Festival Details & Description
             </Text>
             <TextInput
               value={description}
               onChangeText={setDescription}
-              placeholder="Describe what makes this festival special..."
+              placeholder="Describe activities, highlights, theme, or goals..."
               placeholderTextColor={colors.textSoft}
               multiline
               style={[
@@ -445,6 +577,39 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
                 },
               ]}
             />
+          </View>
+
+          {/* Quick Date Presets */}
+          <View style={styles.field}>
+            <Text style={[styles.label, { color: colors.textMuted }]}>
+              Quick Date & Duration Presets
+            </Text>
+            <View style={styles.presetRow}>
+              {[
+                { label: '+7d', fn: () => applyStartOffset(7) },
+                { label: '+14d', fn: () => applyStartOffset(14) },
+                { label: '+30d', fn: () => applyStartOffset(30) },
+                { label: '1 day', fn: () => applyDurationDays(1) },
+                { label: '2 days', fn: () => applyDurationDays(2) },
+                { label: '3 days', fn: () => applyDurationDays(3) },
+              ].map((p) => (
+                <TouchableOpacity
+                  key={p.label}
+                  onPress={p.fn}
+                  style={[
+                    styles.presetChip,
+                    {
+                      backgroundColor: colors.surfaceAlt,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.presetText, { color: colors.textMuted }]}>
+                    {p.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
           </View>
 
           <View style={styles.twoCol}>
@@ -598,6 +763,42 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
             </View>
           </View>
 
+          {mode === 'create' && (
+            <TouchableOpacity
+              activeOpacity={0.82}
+              onPress={() => setIncludeStarterTasks((v) => !v)}
+              style={[
+                styles.starterToggle,
+                {
+                  backgroundColor: includeStarterTasks
+                    ? colors.successSoft
+                    : colors.surfaceAlt,
+                  borderColor: includeStarterTasks
+                    ? colors.success
+                    : colors.border,
+                },
+              ]}
+            >
+              <Ionicons
+                name={
+                  includeStarterTasks ? 'checkbox' : 'square-outline'
+                }
+                size={20}
+                color={
+                  includeStarterTasks ? colors.success : colors.textSoft
+                }
+              />
+              <View style={styles.starterTextWrap}>
+                <Text style={[styles.starterTitle, { color: colors.text }]}>
+                  Include 4 starter planning tasks
+                </Text>
+                <Text style={[styles.starterSub, { color: colors.textMuted }]}>
+                  Venue, poster, volunteers & budget checklist
+                </Text>
+              </View>
+            </TouchableOpacity>
+          )}
+
           {error ? (
             <Text style={[styles.errorText, { color: colors.danger }]}>
               {error}
@@ -606,25 +807,24 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
 
           <View style={styles.actions}>
             <TouchableOpacity
-              onPress={() => setMode('list')}
+              onPress={() =>
+                initialMode === 'list' ? setMode('list') : onClose()
+              }
               style={[
                 styles.cancelBtn,
                 { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
               ]}
             >
               <Text style={[styles.cancelText, { color: colors.textMuted }]}>
-                Back
+                {initialMode === 'list' ? 'Back' : 'Cancel'}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={handleSave}
-              style={[
-                styles.saveBtn,
-                { backgroundColor: accentColor },
-              ]}
+              style={[styles.saveBtn, { backgroundColor: accentColor }]}
             >
               <Text style={styles.primaryBtnText}>
-                {mode === 'create' ? 'Create Fest' : 'Save Changes'}
+                {mode === 'create' ? 'Create Festival Plan' : 'Save Changes'}
               </Text>
             </TouchableOpacity>
           </View>
@@ -635,7 +835,11 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
               confirmLabel="Tap again to delete festival"
               onConfirm={() => {
                 deleteFestival(activeFestival.id);
-                setMode('list');
+                if (initialMode === 'edit') {
+                  onClose();
+                } else {
+                  setMode('list');
+                }
               }}
             />
           )}
@@ -686,6 +890,55 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
   },
+  previewWrap: {
+    height: 112,
+    borderRadius: 18,
+    overflow: 'hidden',
+    position: 'relative',
+    justifyContent: 'flex-end',
+  },
+  previewImg: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+  },
+  previewOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  previewContent: {
+    padding: 13,
+    gap: 3,
+  },
+  previewPill: {
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(255,255,255,0.22)',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  previewPillText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  previewTitle: {
+    color: '#FFFFFF',
+    fontSize: 19,
+    fontWeight: '900',
+  },
+  previewMeta: {
+    color: 'rgba(255,255,255,0.92)',
+    fontSize: 11,
+    fontWeight: '600',
+  },
   catGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -699,6 +952,40 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 999,
     borderWidth: 1,
+  },
+  presetRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  presetChip: {
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  presetText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  starterToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  starterTextWrap: {
+    flex: 1,
+    gap: 1,
+  },
+  starterTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  starterSub: {
+    fontSize: 11,
   },
   festMeta: {
     fontSize: 12,
