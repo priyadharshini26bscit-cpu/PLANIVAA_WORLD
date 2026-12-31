@@ -31,6 +31,8 @@ interface FestivalDetailsScreenProps {
   onBack: () => void;
   onNavigateTab: (tab: TabKey) => void;
   onEditFestival: () => void;
+  onDeleteFestival: () => void;
+  canDelete: boolean;
   onAddEvent: () => void;
   onEditEvent: (event: FestEvent) => void;
   onAddMilestone: () => void;
@@ -42,6 +44,8 @@ export const FestivalDetailsScreen: React.FC<FestivalDetailsScreenProps> = ({
   onBack,
   onNavigateTab,
   onEditFestival,
+  onDeleteFestival,
+  canDelete,
   onAddEvent,
   onEditEvent,
   onAddMilestone,
@@ -162,6 +166,19 @@ export const FestivalDetailsScreen: React.FC<FestivalDetailsScreenProps> = ({
                 >
                   <Ionicons name="create-outline" size={18} color="#FFFFFF" />
                 </TouchableOpacity>
+                {canDelete && (
+                  <TouchableOpacity
+                    onPress={onDeleteFestival}
+                    activeOpacity={0.82}
+                    style={[
+                      styles.glassBtn,
+                      { backgroundColor: 'rgba(239, 68, 68, 0.72)' },
+                    ]}
+                    accessibilityLabel={`Delete ${festival.name}`}
+                  >
+                    <Ionicons name="trash-outline" size={17} color="#FFFFFF" />
+                  </TouchableOpacity>
+                )}
               </View>
             </View>
 

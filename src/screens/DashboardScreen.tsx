@@ -41,6 +41,7 @@ interface DashboardScreenProps {
   onNavigate: (tab: TabKey) => void;
   onOpenFestivals: () => void;
   onEditFestival: (festival: Festival) => void;
+  onDeleteFestival: (festival: Festival) => void;
   onAddEvent: () => void;
   onAddTask: () => void;
   onEditTask: (task: FestTask) => void;
@@ -57,6 +58,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   onNavigate,
   onOpenFestivals,
   onEditFestival,
+  onDeleteFestival,
   onAddEvent,
   onAddTask,
   onEditTask,
@@ -571,6 +573,25 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                   {fest.teamSize} members
                 </Text>
                 <View style={styles.planActions}>
+                  {state.festivals.length > 1 && (
+                    <TouchableOpacity
+                      onPress={() => onDeleteFestival(fest)}
+                      style={[
+                        styles.planIconBtn,
+                        {
+                          backgroundColor: colors.dangerSoft,
+                          borderColor: colors.dangerSoft,
+                        },
+                      ]}
+                      accessibilityLabel={`Delete ${fest.name}`}
+                    >
+                      <Ionicons
+                        name="trash-outline"
+                        size={14}
+                        color={colors.danger}
+                      />
+                    </TouchableOpacity>
+                  )}
                   <TouchableOpacity
                     onPress={() => onEditFestival(fest)}
                     style={[
@@ -1297,6 +1318,14 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1,
+  },
+  planIconBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   planChipText: {
     fontSize: 11,

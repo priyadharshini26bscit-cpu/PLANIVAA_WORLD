@@ -34,6 +34,7 @@ interface FestivalModalProps {
   visible: boolean;
   initialMode?: 'list' | 'create' | 'edit';
   editingFestivalId?: string;
+  onRequestDelete?: (festival: Festival) => void;
   onSaved?: (message: string) => void;
   onClose: () => void;
 }
@@ -87,6 +88,7 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
   visible,
   initialMode = 'list',
   editingFestivalId,
+  onRequestDelete,
   onSaved,
   onClose,
 }) => {
@@ -376,23 +378,47 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
                         {formatShortDate(fest.date)} • {fest.campus}
                       </Text>
                     </View>
-                    <TouchableOpacity
-                      onPress={() => openEdit(fest)}
-                      style={[
-                        styles.editPill,
-                        {
-                          backgroundColor: colors.surface,
-                          borderColor: colors.border,
-                        },
-                      ]}
-                      accessibilityLabel={`Edit ${fest.name}`}
-                    >
-                      <Ionicons
-                        name="create-outline"
-                        size={15}
-                        color={colors.text}
-                      />
-                    </TouchableOpacity>
+                    <View style={styles.rowActions}>
+                      <TouchableOpacity
+                        onPress={() => openEdit(fest)}
+                        style={[
+                          styles.editPill,
+                          {
+                            backgroundColor: colors.surface,
+                            borderColor: colors.border,
+                          },
+                        ]}
+                        accessibilityLabel={`Edit ${fest.name}`}
+                      >
+                        <Ionicons
+                          name="create-outline"
+                          size={15}
+                          color={colors.text}
+                        />
+                      </TouchableOpacity>
+                      {state.festivals.length > 1 && onRequestDelete && (
+                        <TouchableOpacity
+                          onPress={() => {
+                            onClose();
+                            onRequestDelete(fest);
+                          }}
+                          style={[
+                            styles.editPill,
+                            {
+                              backgroundColor: colors.dangerSoft,
+                              borderColor: colors.dangerSoft,
+                            },
+                          ]}
+                          accessibilityLabel={`Delete ${fest.name}`}
+                        >
+                          <Ionicons
+                            name="trash-outline"
+                            size={15}
+                            color={colors.danger}
+                          />
+                        </TouchableOpacity>
+                      )}
+                    </View>
                   </TouchableOpacity>
                 );
               })}
@@ -1021,6 +1047,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  rowActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   field: {
     gap: 6,

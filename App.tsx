@@ -16,6 +16,7 @@ import {
 import { AuthProvider, useAuth } from './src/auth/AuthContext';
 import { AccountModal } from './src/components/AccountModal';
 import { BottomTabs } from './src/components/BottomTabs';
+import { ConfirmDialog } from './src/components/ConfirmDialog';
 import { EventModal } from './src/components/EventModal';
 import { ExpenseModal } from './src/components/ExpenseModal';
 import { FestivalInfoModal } from './src/components/FestivalInfoModal';
@@ -43,7 +44,8 @@ import {
 
 function PlanivaShell() {
   const insets = useSafeAreaInsets();
-  const { state, colors, activeFestival, toggleTheme } = usePlaniva();
+  const { state, colors, activeFestival, toggleTheme, deleteFestival } =
+    usePlaniva();
   const { user, authHydrated } = useAuth();
   const accent = activeFestival.accentColor || colors.primary;
 
@@ -60,6 +62,8 @@ function PlanivaShell() {
   >(undefined);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [deleteTargetFestival, setDeleteTargetFestival] =
+    useState<Festival | null>(null);
   const [infoModalOpen, setInfoModalOpen] = useState(false);
   const [infoTarget, setInfoTarget] = useState<{
     category?: FestivalCategory;
@@ -183,6 +187,38 @@ function PlanivaShell() {
     setFestModalOpen(true);
   };
 
+  const requestDeleteFestival = (festival: Festival) => {
+    if (state.festivals.length <= 1) {
+      showToast('Keep at least one festival plan');
+      return;
+    }
+    setDeleteTargetFestival(festival);
+  };
+
+  const confirmDeleteFestival = () => {
+    if (!deleteTargetFestival) return;
+    const targetName = deleteTargetFestival.name;
+    const targetId = deleteTargetFestival.id;
+    deleteFestival(targetId);
+    setDeleteTargetFestival(null);
+    if (selectedFestivalId === targetId) {
+      setSelectedFestivalId(null);
+    }
+    showToast(`Deleted "${targetName}"`);
+  };
+
+  const getDeleteSummary = (fest: Festival): string => {
+    const evCount = state.events.filter((e) => e.festivalId === fest.id).length;
+    const tCount = state.tasks.filter((t) => t.festivalId === fest.id).length;
+    const mCount = state.milestones.filter(
+      (m) => m.festivalId === fest.id
+    ).length;
+    const expCount = state.expenses.filter(
+      (x) => x.festivalId === fest.id
+    ).length;
+    return `This will permanently remove "${fest.name}" along with ${evCount} events, ${tCount} tasks, ${mCount} milestones, and ${expCount} expenses. This action cannot be undone.`;
+  };
+
   const openFestivalDetails = (festival: Festival) => {
     setSelectedFestivalId(festival.id);
   };
@@ -196,6 +232,8 @@ function PlanivaShell() {
           onBack={() => setSelectedFestivalId(null)}
           onNavigateTab={setActiveTab}
           onEditFestival={() => openFestivalModal('edit', detailsFestival.id)}
+          onDeleteFestival={() => requestDeleteFestival(detailsFestival)}
+          canDelete={state.festivals.length > 1}
           onAddEvent={openAddEvent}
           onEditEvent={openEditEvent}
           onAddMilestone={() => openAddMilestone(detailsFestival.id)}
@@ -205,6 +243,7 @@ function PlanivaShell() {
           visible={festModalOpen}
           initialMode={festModalMode}
           editingFestivalId={editingFestivalId}
+          onRequestDelete={requestDeleteFestival}
           onSaved={showToast}
           onClose={() => setFestModalOpen(false)}
         />
@@ -218,6 +257,20 @@ function PlanivaShell() {
           editingMilestone={editingMilestone}
           defaultFestivalId={milestoneFestId}
           onClose={() => setMilestoneModalOpen(false)}
+        />
+        <ConfirmDialog
+          visible={Boolean(deleteTargetFestival)}
+          title={
+            deleteTargetFestival
+              ? `Delete "${deleteTargetFestival.name}"?`
+              : 'Delete Festival Plan?'
+          }
+          message={
+            deleteTargetFestival ? getDeleteSummary(deleteTargetFestival) : ''
+          }
+          confirmLabel="Delete Plan"
+          onConfirm={confirmDeleteFestival}
+          onCancel={() => setDeleteTargetFestival(null)}
         />
         {toastMessage && (
           <View
@@ -350,6 +403,7 @@ function PlanivaShell() {
               onNavigate={setActiveTab}
               onOpenFestivals={() => openFestivalModal('create')}
               onEditFestival={(fest) => openFestivalModal('edit', fest.id)}
+              onDeleteFestival={requestDeleteFestival}
               onAddEvent={openAddEvent}
               onAddTask={openAddTask}
               onEditTask={openEditTask}
@@ -389,6 +443,7 @@ function PlanivaShell() {
         visible={festModalOpen}
         initialMode={festModalMode}
         editingFestivalId={editingFestivalId}
+        onRequestDelete={requestDeleteFestival}
         onSaved={showToast}
         onClose={() => setFestModalOpen(false)}
       />
@@ -423,6 +478,20 @@ function PlanivaShell() {
         editingMilestone={editingMilestone}
         defaultFestivalId={milestoneFestId}
         onClose={() => setMilestoneModalOpen(false)}
+      />
+      <ConfirmDialog
+        visible={Boolean(deleteTargetFestival)}
+        title={
+          deleteTargetFestival
+            ? `Delete "${deleteTargetFestival.name}"?`
+            : 'Delete Festival Plan?'
+        }
+        message={
+          deleteTargetFestival ? getDeleteSummary(deleteTargetFestival) : ''
+        }
+        confirmLabel="Delete Plan"
+        onConfirm={confirmDeleteFestival}
+        onCancel={() => setDeleteTargetFestival(null)}
       />
       {toastMessage && (
         <View
