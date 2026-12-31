@@ -30,6 +30,7 @@ export async function loadPlanivaState(): Promise<PlanivaState | null> {
     const migratedFestivals: Festival[] = parsed.festivals.map((fest) => ({
       ...fest,
       category: normalizeCategory(fest.category),
+      favorite: Boolean(fest.favorite),
     }));
     return {
       hydrated: true,

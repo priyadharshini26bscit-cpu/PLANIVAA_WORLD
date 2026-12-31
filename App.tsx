@@ -20,6 +20,7 @@ import { BottomTabs } from './src/components/BottomTabs';
 import { ConfirmDialog } from './src/components/ConfirmDialog';
 import { EventModal } from './src/components/EventModal';
 import { ExpenseModal } from './src/components/ExpenseModal';
+import { FavoritesModal } from './src/components/FavoritesModal';
 import { FestivalInfoModal } from './src/components/FestivalInfoModal';
 import { FestivalModal } from './src/components/FestivalModal';
 import { MilestoneModal } from './src/components/MilestoneModal';
@@ -47,8 +48,14 @@ import {
 
 function PlanivaShell() {
   const insets = useSafeAreaInsets();
-  const { state, colors, activeFestival, toggleTheme, deleteFestival } =
-    usePlaniva();
+  const {
+    state,
+    colors,
+    activeFestival,
+    favoriteFestivals,
+    toggleTheme,
+    deleteFestival,
+  } = usePlaniva();
   const { user, authHydrated } = useAuth();
   const accent = activeFestival.accentColor || colors.primary;
 
@@ -60,6 +67,7 @@ function PlanivaShell() {
   const [reportOpen, setReportOpen] = useState(false);
   const [reportScopeId, setReportScopeId] = useState<string | 'all'>('all');
   const [activitiesOpen, setActivitiesOpen] = useState(false);
+  const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [festModalOpen, setFestModalOpen] = useState(false);
   const [festModalMode, setFestModalMode] = useState<'list' | 'create' | 'edit'>(
     'list'
@@ -412,6 +420,27 @@ function PlanivaShell() {
             </TouchableOpacity>
 
             <TouchableOpacity
+              onPress={() => setFavoritesOpen(true)}
+              activeOpacity={0.8}
+              style={[
+                styles.iconBtn,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                },
+              ]}
+              accessibilityLabel="Open favorite festivals"
+            >
+              <Ionicons
+                name={favoriteFestivals.length > 0 ? 'heart' : 'heart-outline'}
+                size={17}
+                color={
+                  favoriteFestivals.length > 0 ? colors.danger : colors.text
+                }
+              />
+            </TouchableOpacity>
+
+            <TouchableOpacity
               onPress={() => setCalendarOpen(true)}
               activeOpacity={0.8}
               style={[
@@ -477,6 +506,8 @@ function PlanivaShell() {
               onOpenFestivalInfo={openFestivalInfo}
               onOpenFestivalDetails={openFestivalDetails}
               onOpenActivities={() => setActivitiesOpen(true)}
+              onOpenFavorites={() => setFavoritesOpen(true)}
+              onNotify={showToast}
             />
           )}
           {activeTab === 'dashboard' && (
@@ -575,6 +606,12 @@ function PlanivaShell() {
         visible={activitiesOpen}
         onNotify={showToast}
         onClose={() => setActivitiesOpen(false)}
+      />
+      <FavoritesModal
+        visible={favoritesOpen}
+        onOpenFestivalDetails={openFestivalDetails}
+        onNotify={showToast}
+        onClose={() => setFavoritesOpen(false)}
       />
       <ConfirmDialog
         visible={Boolean(deleteTargetFestival)}

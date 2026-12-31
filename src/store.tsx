@@ -32,6 +32,7 @@ type Action =
       starterTasks?: Array<Omit<FestTask, 'id' | 'festivalId'>>;
     }
   | { type: 'UPDATE_FESTIVAL'; payload: Festival }
+  | { type: 'TOGGLE_FESTIVAL_FAVORITE'; payload: string }
   | { type: 'DELETE_FESTIVAL'; payload: string }
   | { type: 'ADD_EVENT'; payload: Omit<FestEvent, 'id' | 'festivalId'> }
   | { type: 'UPDATE_EVENT'; payload: FestEvent }
@@ -105,6 +106,14 @@ function reducer(state: PlanivaState, action: Action): PlanivaState {
         ...state,
         festivals: state.festivals.map((f) =>
           f.id === action.payload.id ? action.payload : f
+        ),
+      };
+
+    case 'TOGGLE_FESTIVAL_FAVORITE':
+      return {
+        ...state,
+        festivals: state.festivals.map((f) =>
+          f.id === action.payload ? { ...f, favorite: !f.favorite } : f
         ),
       };
 
@@ -260,6 +269,7 @@ interface PlanivaContextValue {
   festivalTasks: FestTask[];
   festivalExpenses: Expense[];
   festivalMilestones: Milestone[];
+  favoriteFestivals: Festival[];
   totalSpent: number;
   completedTasksCount: number;
   pendingTasksCount: number;
@@ -271,6 +281,7 @@ interface PlanivaContextValue {
     starterTasks?: Array<Omit<FestTask, 'id' | 'festivalId'>>
   ) => void;
   updateFestival: (festival: Festival) => void;
+  toggleFestivalFavorite: (id: string) => void;
   deleteFestival: (id: string) => void;
   addEvent: (event: Omit<FestEvent, 'id' | 'festivalId'>) => void;
   updateEvent: (event: FestEvent) => void;
@@ -343,6 +354,11 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
     [state.milestones, activeFestival.id]
   );
 
+  const favoriteFestivals = useMemo(
+    () => state.festivals.filter((f) => Boolean(f.favorite)),
+    [state.festivals]
+  );
+
   const totalSpent = useMemo(
     () => festivalExpenses.reduce((sum, item) => sum + item.amount, 0),
     [festivalExpenses]
@@ -387,6 +403,10 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const updateFestival = useCallback((festival: Festival) => {
     dispatch({ type: 'UPDATE_FESTIVAL', payload: festival });
+  }, []);
+
+  const toggleFestivalFavorite = useCallback((id: string) => {
+    dispatch({ type: 'TOGGLE_FESTIVAL_FAVORITE', payload: id });
   }, []);
 
   const deleteFestival = useCallback((id: string) => {
@@ -473,6 +493,7 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
       festivalTasks,
       festivalExpenses,
       festivalMilestones,
+      favoriteFestivals,
       totalSpent,
       completedTasksCount,
       pendingTasksCount,
@@ -481,6 +502,7 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
       setActiveFestival,
       addFestival,
       updateFestival,
+      toggleFestivalFavorite,
       deleteFestival,
       addEvent,
       updateEvent,
@@ -506,6 +528,7 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
       festivalTasks,
       festivalExpenses,
       festivalMilestones,
+      favoriteFestivals,
       totalSpent,
       completedTasksCount,
       pendingTasksCount,
@@ -514,6 +537,7 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
       setActiveFestival,
       addFestival,
       updateFestival,
+      toggleFestivalFavorite,
       deleteFestival,
       addEvent,
       updateEvent,

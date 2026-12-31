@@ -59,6 +59,7 @@ export const FestivalDetailsScreen: React.FC<FestivalDetailsScreenProps> = ({
     colors,
     activeFestival,
     setActiveFestival,
+    toggleFestivalFavorite,
     toggleEventSaved,
     cycleMilestoneStatus,
   } = usePlaniva();
@@ -157,6 +158,27 @@ export const FestivalDetailsScreen: React.FC<FestivalDetailsScreenProps> = ({
                     {countdown.value} {countdown.caption}
                   </Text>
                 </View>
+                <TouchableOpacity
+                  onPress={() => toggleFestivalFavorite(festival.id)}
+                  activeOpacity={0.82}
+                  style={[
+                    styles.glassBtn,
+                    festival.favorite && {
+                      backgroundColor: 'rgba(239, 68, 68, 0.78)',
+                    },
+                  ]}
+                  accessibilityLabel={
+                    festival.favorite
+                      ? `Remove ${festival.name} from favorites`
+                      : `Save ${festival.name} to favorites`
+                  }
+                >
+                  <Ionicons
+                    name={festival.favorite ? 'heart' : 'heart-outline'}
+                    size={18}
+                    color="#FFFFFF"
+                  />
+                </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => {
                     setActiveFestival(festival.id);

@@ -26,6 +26,7 @@ export function buildSeedState(): PlanivaState {
         currency: '₹',
         teamSize: 8,
         accentColor: '#FF6B4A',
+        favorite: true,
       },
       {
         id: fest2Id,
@@ -41,6 +42,7 @@ export function buildSeedState(): PlanivaState {
         currency: '₹',
         teamSize: 6,
         accentColor: '#D97706',
+        favorite: true,
       },
       {
         id: fest3Id,

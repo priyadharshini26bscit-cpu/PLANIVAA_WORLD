@@ -46,6 +46,7 @@ export interface Festival {
   currency: string;
   teamSize: number;
   accentColor: string;
+  favorite?: boolean;
 }
 
 export interface FestEvent {

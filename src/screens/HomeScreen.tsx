@@ -52,6 +52,8 @@ interface HomeScreenProps {
   onOpenFestivalInfo: (festival?: Festival) => void;
   onOpenFestivalDetails: (festival: Festival) => void;
   onOpenActivities: () => void;
+  onOpenFavorites: () => void;
+  onNotify: (message: string) => void;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
@@ -67,16 +69,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenFestivalInfo,
   onOpenFestivalDetails,
   onOpenActivities,
+  onOpenFavorites,
+  onNotify,
 }) => {
   const {
     state,
     colors,
     activeFestival,
+    favoriteFestivals,
     festivalEvents,
     festivalTasks,
     totalSpent,
     completedTasksCount,
     setActiveFestival,
+    toggleFestivalFavorite,
     toggleTaskDone,
     toggleEventSaved,
   } = usePlaniva();
@@ -438,27 +444,52 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     {festCountdown.caption}
                   </Text>
                 </View>
-                {isActive ? (
-                  <View style={styles.activeBadge}>
+                <View style={styles.festTopRight}>
+                  <TouchableOpacity
+                    onPress={() => {
+                      toggleFestivalFavorite(fest.id);
+                      onNotify(
+                        fest.favorite
+                          ? `Removed "${fest.name}" from favorites`
+                          : `Saved "${fest.name}" to favorites`
+                      );
+                    }}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    style={styles.festHeartBtn}
+                    accessibilityLabel={
+                      fest.favorite
+                        ? `Remove ${fest.name} from favorites`
+                        : `Save ${fest.name} to favorites`
+                    }
+                  >
                     <Ionicons
-                      name="checkmark-circle"
-                      size={13}
-                      color={fest.accentColor}
+                      name={fest.favorite ? 'heart' : 'heart-outline'}
+                      size={15}
+                      color={fest.favorite ? '#FFCDD2' : '#FFFFFF'}
                     />
-                    <Text
-                      style={[
-                        styles.activeBadgeText,
-                        { color: fest.accentColor },
-                      ]}
-                    >
-                      Active
-                    </Text>
-                  </View>
-                ) : (
-                  <View style={styles.switchHintBadge}>
-                    <Text style={styles.switchHintText}>Switch</Text>
-                  </View>
-                )}
+                  </TouchableOpacity>
+                  {isActive ? (
+                    <View style={styles.activeBadge}>
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={13}
+                        color={fest.accentColor}
+                      />
+                      <Text
+                        style={[
+                          styles.activeBadgeText,
+                          { color: fest.accentColor },
+                        ]}
+                      >
+                        Active
+                      </Text>
+                    </View>
+                  ) : (
+                    <View style={styles.switchHintBadge}>
+                      <Text style={styles.switchHintText}>Switch</Text>
+                    </View>
+                  )}
+                </View>
               </View>
 
               <View style={styles.festMainInfo}>
@@ -547,6 +578,107 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </Text>
         </TouchableOpacity>
       </ScrollView>
+      )}
+
+      {/* Separate Saved Favorites Section */}
+      <View style={styles.sectionHeader}>
+        <View>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            Saved Favorites
+          </Text>
+          <Text style={[styles.sectionSub, { color: colors.textSoft }]}>
+            {favoriteFestivals.length}{' '}
+            {favoriteFestivals.length === 1 ? 'festival' : 'festivals'} saved
+          </Text>
+        </View>
+        <TouchableOpacity onPress={onOpenFavorites} activeOpacity={0.8}>
+          <Text style={[styles.seeAll, { color: accent }]}>View all</Text>
+        </TouchableOpacity>
+      </View>
+
+      {favoriteFestivals.length === 0 ? (
+        <View
+          style={[
+            styles.emptyInline,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <Ionicons name="heart-outline" size={18} color={colors.textSoft} />
+          <Text style={[styles.emptyInlineText, { color: colors.textMuted }]}>
+            Tap the heart on any festival card to save it here.
+          </Text>
+        </View>
+      ) : (
+        <View style={styles.listGap}>
+          {favoriteFestivals.map((fest) => {
+            const cMeta = FESTIVAL_CATEGORY_META[fest.category];
+            const cBg =
+              state.themeMode === 'dark' ? cMeta.bgDark : cMeta.bgLight;
+            return (
+              <TouchableOpacity
+                key={`fav_${fest.id}`}
+                activeOpacity={0.85}
+                onPress={() => {
+                  setActiveFestival(fest.id);
+                  onOpenFestivalDetails(fest);
+                }}
+                style={[
+                  styles.favRowCard,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
+                <Image
+                  source={getFestivalCoverImage(fest.category)}
+                  style={styles.favThumb}
+                  resizeMode="cover"
+                />
+                <View style={styles.favBody}>
+                  <View style={styles.favMetaTop}>
+                    <View style={[styles.favCatPill, { backgroundColor: cBg }]}>
+                      <Text style={[styles.favCatText, { color: cMeta.color }]}>
+                        {fest.category}
+                      </Text>
+                    </View>
+                    <Text
+                      style={[styles.favDate, { color: colors.textSoft }]}
+                      numberOfLines={1}
+                    >
+                      {formatShortDate(fest.date)}
+                    </Text>
+                  </View>
+                  <Text
+                    style={[styles.favTitle, { color: colors.text }]}
+                    numberOfLines={1}
+                  >
+                    {fest.name}
+                  </Text>
+                  <Text
+                    style={[styles.favCampus, { color: colors.textMuted }]}
+                    numberOfLines={1}
+                  >
+                    {fest.campus}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  onPress={() => {
+                    toggleFestivalFavorite(fest.id);
+                    onNotify(`Removed "${fest.name}" from favorites`);
+                  }}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  style={[
+                    styles.favHeartBtn,
+                    { backgroundColor: colors.dangerSoft },
+                  ]}
+                >
+                  <Ionicons name="heart" size={17} color={colors.danger} />
+                </TouchableOpacity>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       )}
 
       {/* Active Festival Quick Actions */}
@@ -1365,6 +1497,68 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: 8,
+  },
+  festTopRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  festHeartBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: 'rgba(0,0,0,0.22)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  favRowCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 10,
+    gap: 11,
+  },
+  favThumb: {
+    width: 52,
+    height: 52,
+    borderRadius: 12,
+  },
+  favBody: {
+    flex: 1,
+    gap: 2,
+  },
+  favMetaTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  favCatPill: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  favCatText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  favDate: {
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  favTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  favCampus: {
+    fontSize: 11,
+  },
+  favHeartBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   countdownBadge: {
     flexDirection: 'row',

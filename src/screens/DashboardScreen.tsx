@@ -83,6 +83,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
     colors,
     activeFestival,
     setActiveFestival,
+    toggleFestivalFavorite,
     toggleTaskDone,
     cycleMilestoneStatus,
   } = usePlaniva();
@@ -615,6 +616,31 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                   {fest.teamSize} members
                 </Text>
                 <View style={styles.planActions}>
+                  <TouchableOpacity
+                    onPress={() => toggleFestivalFavorite(fest.id)}
+                    style={[
+                      styles.planIconBtn,
+                      {
+                        backgroundColor: fest.favorite
+                          ? colors.dangerSoft
+                          : colors.surfaceAlt,
+                        borderColor: fest.favorite
+                          ? colors.dangerSoft
+                          : colors.border,
+                      },
+                    ]}
+                    accessibilityLabel={
+                      fest.favorite
+                        ? `Remove ${fest.name} from favorites`
+                        : `Save ${fest.name} to favorites`
+                    }
+                  >
+                    <Ionicons
+                      name={fest.favorite ? 'heart' : 'heart-outline'}
+                      size={14}
+                      color={fest.favorite ? colors.danger : colors.textSoft}
+                    />
+                  </TouchableOpacity>
                   {state.festivals.length > 1 && (
                     <TouchableOpacity
                       onPress={() => onDeleteFestival(fest)}
