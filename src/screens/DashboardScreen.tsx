@@ -797,6 +797,17 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                   >
                     {task.title}
                   </Text>
+                  {task.description ? (
+                    <Text
+                      style={[
+                        styles.taskDescription,
+                        { color: colors.textMuted },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {task.description}
+                    </Text>
+                  ) : null}
                   <View style={styles.taskMetaRow}>
                     {festInfo && scope === 'all' && (
                       <>
@@ -1200,6 +1211,10 @@ const styles = StyleSheet.create({
   taskTitle: {
     fontSize: 14,
     fontWeight: '600',
+  },
+  taskDescription: {
+    fontSize: 11,
+    lineHeight: 15,
   },
   taskMetaRow: {
     flexDirection: 'row',

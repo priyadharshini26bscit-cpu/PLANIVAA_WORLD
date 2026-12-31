@@ -212,6 +212,8 @@ export function buildSeedState(): PlanivaState {
         id: 'tsk_1',
         festivalId: fest1Id,
         title: 'Confirm amphitheatre sound system booking',
+        description:
+          'Verify 4 cordless mics, stage monitors, and 4:00 PM soundcheck slot with AV vendor.',
         assignee: 'Aarav',
         dueLabel: 'In 2 days',
         priority: 'High',
@@ -221,6 +223,8 @@ export function buildSeedState(): PlanivaState {
         id: 'tsk_2',
         festivalId: fest1Id,
         title: 'Print 150 posters for hostel notice boards',
+        description:
+          'Use final A3 design with QR code for schedule and pin up across all hostel blocks.',
         assignee: 'Priya',
         dueLabel: 'In 3 days',
         priority: 'High',
@@ -230,6 +234,8 @@ export function buildSeedState(): PlanivaState {
         id: 'tsk_3',
         festivalId: fest1Id,
         title: 'Collect food stall hygiene checklist',
+        description:
+          'Confirm gloves, covered bins, drinking water source, and stall safety sign-off.',
         assignee: 'Me',
         dueLabel: 'In 5 days',
         priority: 'Medium',
@@ -239,6 +245,8 @@ export function buildSeedState(): PlanivaState {
         id: 'tsk_4',
         festivalId: fest1Id,
         title: 'Order fairy lights & eco-friendly bunting',
+        description:
+          'Pick warm-white string lights (6 sets) and reusable cloth flags for main quad.',
         assignee: 'Rohan',
         dueLabel: 'In 6 days',
         priority: 'Medium',
@@ -248,6 +256,8 @@ export function buildSeedState(): PlanivaState {
         id: 'tsk_5',
         festivalId: fest1Id,
         title: 'Prepare volunteer shift sheet & ID badges',
+        description:
+          'Split 16 volunteers into morning and evening teams with clear stage/gate contacts.',
         assignee: 'Sneha',
         dueLabel: 'In 9 days',
         priority: 'Low',
@@ -257,6 +267,8 @@ export function buildSeedState(): PlanivaState {
         id: 'tsk_6',
         festivalId: fest1Id,
         title: 'Test backup mics & stage extension cords',
+        description:
+          'Label spare cables and keep two charged battery packs backstage.',
         assignee: 'Kabir',
         dueLabel: 'Day 1 AM',
         priority: 'High',
@@ -266,6 +278,8 @@ export function buildSeedState(): PlanivaState {
         id: 'tsk_9',
         festivalId: fest2Id,
         title: 'Order clay pots, sugarcane & mango leaves',
+        description:
+          'Coordinate morning delivery to Heritage Courtyard for Pongal cook-off teams.',
         assignee: 'Kavya',
         dueLabel: 'In 5 days',
         priority: 'High',
@@ -275,6 +289,8 @@ export function buildSeedState(): PlanivaState {
         id: 'tsk_10',
         festivalId: fest2Id,
         title: 'Finalize traditional dress parade rules',
+        description:
+          'Share judging criteria and registration link with department coordinators.',
         assignee: 'Me',
         dueLabel: 'In 8 days',
         priority: 'Medium',
@@ -284,6 +300,8 @@ export function buildSeedState(): PlanivaState {
         id: 'tsk_11',
         festivalId: fest3Id,
         title: 'Invite local folk drum troupe & artisans',
+        description:
+          'Confirm travel timing, honorarium details, and shaded seating for performers.',
         assignee: 'Ananya',
         dueLabel: 'In 6 days',
         priority: 'High',
@@ -293,6 +311,8 @@ export function buildSeedState(): PlanivaState {
         id: 'tsk_12',
         festivalId: fest3Id,
         title: 'Set up shaded craft display tables',
+        description:
+          'Arrange 8 sturdy tables with cloth drapes under the Banyan Grove canopy.',
         assignee: 'Vikram',
         dueLabel: 'In 11 days',
         priority: 'Medium',
@@ -302,6 +322,8 @@ export function buildSeedState(): PlanivaState {
         id: 'tsk_7',
         festivalId: fest4Id,
         title: 'Confirm 4 faculty judges via email',
+        description:
+          'Attach rubric PDF, schedule timings, and Auditorium 2 parking pass details.',
         assignee: 'Me',
         dueLabel: 'In 7 days',
         priority: 'High',
@@ -311,6 +333,8 @@ export function buildSeedState(): PlanivaState {
         id: 'tsk_8',
         festivalId: fest4Id,
         title: 'Arrange Wi-Fi hotspot backup for Lab 304',
+        description:
+          'Test two 5G backup routers to keep project demos online during peak hours.',
         assignee: 'Nikhil',
         dueLabel: 'In 12 days',
         priority: 'Medium',

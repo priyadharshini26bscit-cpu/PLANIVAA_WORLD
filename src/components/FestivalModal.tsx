@@ -41,6 +41,8 @@ type ModalMode = 'list' | 'create' | 'edit';
 const STARTER_TASKS = [
   {
     title: 'Confirm campus venue & faculty permissions',
+    description:
+      'Submit event request letter and lock in date, hall access, and power setup.',
     assignee: 'Me',
     dueLabel: 'Week 1',
     priority: 'High' as const,
@@ -48,6 +50,8 @@ const STARTER_TASKS = [
   },
   {
     title: 'Design event poster & share with student clubs',
+    description:
+      'Create a clean banner with date, venue, and registration contact details.',
     assignee: 'Team',
     dueLabel: 'Week 1',
     priority: 'Medium' as const,
@@ -55,6 +59,8 @@ const STARTER_TASKS = [
   },
   {
     title: 'Assign volunteer roles & event-day shifts',
+    description:
+      'Split members across check-in, stage support, decor, and hospitality.',
     assignee: 'Team',
     dueLabel: 'Week 2',
     priority: 'Medium' as const,
@@ -62,6 +68,8 @@ const STARTER_TASKS = [
   },
   {
     title: 'Review budget estimate & vendor quotes',
+    description:
+      'Compare quotes for lighting, printing, and snacks before confirming bookings.',
     assignee: 'Me',
     dueLabel: 'Before fest',
     priority: 'High' as const,

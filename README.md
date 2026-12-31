@@ -13,7 +13,7 @@ A simple, offline-first mobile app built with **React Native**, **Expo**, and **
 - **Branded Home Screen:** Features the **PLANIVA** logo banner, horizontal festival showcase carousel, active fest snapshot, quick actions (`+ Event`, `+ Task`, `+ Expense`), and filterable **Upcoming Events** preview.
 - **Dashboard:** Dedicated **Dashboard** tab showing overall cross-festival task progress, 4-tile KPI summary, per-festival plan progress cards (tasks & budget bars with quick links), priority breakdown, scope switcher (*All Festivals* vs. active fest), and interactive task checkboxes.
 - **Schedule:** Day-grouped event timeline with search, day & category filters (*Music*, *Cultural*, *Tech*, *Sports*, *Food*, *Workshop*), star/favorite toggle, and add/edit/delete support.
-- **Checklist (Tasks):** Quick-add input, status & priority filters (*High*, *Medium*, *Low*), assignee & due labels, completion progress bar, and one-tap checkboxes.
+- **Checklist (Tasks):** Add festival tasks with **task names and descriptions**, choose the target festival, search tasks by name or description, filter by status & priority (*High*, *Medium*, *Low*), assign members, track readiness progress, and toggle completion with one tap.
 - **Budget & Split Helper:** Total spent vs. budget limit, visual spending breakdown bar by category, category filters, expense tracking, and an interactive **Split per Student** calculator.
 - **Local Persistence & Dark Mode:** Automatically saves all data locally with `@react-native-async-storage/async-storage` and supports light/dark themes.
 

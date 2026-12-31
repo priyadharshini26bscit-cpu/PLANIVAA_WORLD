@@ -35,7 +35,10 @@ type Action =
   | { type: 'UPDATE_EVENT'; payload: FestEvent }
   | { type: 'TOGGLE_EVENT_SAVED'; payload: string }
   | { type: 'DELETE_EVENT'; payload: string }
-  | { type: 'ADD_TASK'; payload: Omit<FestTask, 'id' | 'festivalId'> }
+  | {
+      type: 'ADD_TASK';
+      payload: Omit<FestTask, 'id' | 'festivalId'> & { festivalId?: string };
+    }
   | { type: 'UPDATE_TASK'; payload: FestTask }
   | { type: 'TOGGLE_TASK_DONE'; payload: string }
   | { type: 'DELETE_TASK'; payload: string }
@@ -147,7 +150,7 @@ function reducer(state: PlanivaState, action: Action): PlanivaState {
       const newTask: FestTask = {
         ...action.payload,
         id: createId('tsk'),
-        festivalId: state.activeFestivalId,
+        festivalId: action.payload.festivalId ?? state.activeFestivalId,
       };
       return { ...state, tasks: [newTask, ...state.tasks] };
     }
@@ -225,7 +228,9 @@ interface PlanivaContextValue {
   updateEvent: (event: FestEvent) => void;
   toggleEventSaved: (id: string) => void;
   deleteEvent: (id: string) => void;
-  addTask: (task: Omit<FestTask, 'id' | 'festivalId'>) => void;
+  addTask: (
+    task: Omit<FestTask, 'id' | 'festivalId'> & { festivalId?: string }
+  ) => void;
   updateTask: (task: FestTask) => void;
   toggleTaskDone: (id: string) => void;
   deleteTask: (id: string) => void;
@@ -345,9 +350,12 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
     dispatch({ type: 'DELETE_EVENT', payload: id });
   }, []);
 
-  const addTask = useCallback((task: Omit<FestTask, 'id' | 'festivalId'>) => {
-    dispatch({ type: 'ADD_TASK', payload: task });
-  }, []);
+  const addTask = useCallback(
+    (task: Omit<FestTask, 'id' | 'festivalId'> & { festivalId?: string }) => {
+      dispatch({ type: 'ADD_TASK', payload: task });
+    },
+    []
+  );
 
   const updateTask = useCallback((task: FestTask) => {
     dispatch({ type: 'UPDATE_TASK', payload: task });

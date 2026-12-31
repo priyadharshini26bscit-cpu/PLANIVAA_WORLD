@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -23,11 +24,13 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   editingTask,
   onClose,
 }) => {
-  const { colors, activeFestival, addTask, updateTask, deleteTask } =
+  const { state, colors, activeFestival, addTask, updateTask, deleteTask } =
     usePlaniva();
   const accent = activeFestival.accentColor || colors.primary;
 
   const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [festivalId, setFestivalId] = useState(activeFestival.id);
   const [assignee, setAssignee] = useState('Me');
   const [dueLabel, setDueLabel] = useState('This week');
   const [priority, setPriority] = useState<TaskPriority>('Medium');
@@ -37,25 +40,32 @@ export const TaskModal: React.FC<TaskModalProps> = ({
     if (!visible) return;
     if (editingTask) {
       setTitle(editingTask.title);
+      setDescription(editingTask.description ?? '');
+      setFestivalId(editingTask.festivalId);
       setAssignee(editingTask.assignee);
       setDueLabel(editingTask.dueLabel);
       setPriority(editingTask.priority);
     } else {
       setTitle('');
+      setDescription('');
+      setFestivalId(activeFestival.id);
       setAssignee('Me');
       setDueLabel('This week');
       setPriority('Medium');
     }
     setError('');
-  }, [visible, editingTask]);
+  }, [visible, editingTask, activeFestival.id]);
 
   const handleSave = () => {
     if (!title.trim()) {
-      setError('Please enter what needs to be done.');
+      setError('Please enter a task name.');
       return;
     }
+
+    const cleanDesc = description.trim();
     const payload = {
       title: title.trim(),
+      description: cleanDesc || undefined,
       assignee: assignee.trim() || 'Team',
       dueLabel: dueLabel.trim() || 'Soon',
       priority,
@@ -66,23 +76,31 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       updateTask({
         ...payload,
         id: editingTask.id,
-        festivalId: editingTask.festivalId,
+        festivalId,
       });
     } else {
-      addTask(payload);
+      addTask({
+        ...payload,
+        festivalId,
+      });
     }
     onClose();
   };
 
+  const selectedFest =
+    state.festivals.find((f) => f.id === festivalId) ?? activeFestival;
+
   return (
     <ModalSheet
       visible={visible}
-      title={editingTask ? 'Edit Task' : 'New Task'}
-      subtitle={activeFestival.name}
+      title={editingTask ? 'Edit Festival Task' : 'Add Festival Task'}
+      subtitle={selectedFest.name}
       onClose={onClose}
     >
       <View style={styles.field}>
-        <Text style={[styles.label, { color: colors.textMuted }]}>Task *</Text>
+        <Text style={[styles.label, { color: colors.textMuted }]}>
+          Task Name *
+        </Text>
         <TextInput
           value={title}
           onChangeText={(v) => {
@@ -101,6 +119,70 @@ export const TaskModal: React.FC<TaskModalProps> = ({
           ]}
         />
       </View>
+
+      <View style={styles.field}>
+        <Text style={[styles.label, { color: colors.textMuted }]}>
+          Description
+        </Text>
+        <TextInput
+          value={description}
+          onChangeText={setDescription}
+          placeholder="Add details, checklist notes, vendor contact, or instructions..."
+          placeholderTextColor={colors.textSoft}
+          multiline
+          style={[
+            styles.input,
+            styles.multiline,
+            {
+              backgroundColor: colors.surfaceAlt,
+              color: colors.text,
+              borderColor: colors.border,
+            },
+          ]}
+        />
+      </View>
+
+      {state.festivals.length > 1 && (
+        <View style={styles.field}>
+          <Text style={[styles.label, { color: colors.textMuted }]}>
+            Festival
+          </Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.festRow}
+          >
+            {state.festivals.map((fest) => {
+              const active = fest.id === festivalId;
+              return (
+                <TouchableOpacity
+                  key={fest.id}
+                  onPress={() => setFestivalId(fest.id)}
+                  style={[
+                    styles.festPill,
+                    {
+                      backgroundColor: active
+                        ? fest.accentColor
+                        : colors.surfaceAlt,
+                      borderColor: active ? fest.accentColor : colors.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      fontWeight: '700',
+                      color: active ? '#FFFFFF' : colors.textMuted,
+                    }}
+                  >
+                    {fest.name}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
+      )}
 
       <View style={styles.twoCol}>
         <View style={[styles.field, styles.half]}>
@@ -183,10 +265,10 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       <TouchableOpacity
         onPress={handleSave}
         activeOpacity={0.85}
-        style={[styles.saveBtn, { backgroundColor: accent }]}
+        style={[styles.saveBtn, { backgroundColor: selectedFest.accentColor || accent }]}
       >
         <Text style={styles.saveText}>
-          {editingTask ? 'Save Changes' : 'Add Task'}
+          {editingTask ? 'Save Task' : 'Add Task'}
         </Text>
       </TouchableOpacity>
 
@@ -217,6 +299,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 11,
     fontSize: 14,
+  },
+  multiline: {
+    minHeight: 78,
+    textAlignVertical: 'top',
+  },
+  festRow: {
+    gap: 8,
+  },
+  festPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
   },
   twoCol: {
     flexDirection: 'row',

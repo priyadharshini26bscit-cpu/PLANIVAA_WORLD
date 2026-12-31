@@ -11,6 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { EmptyState } from '../components/EmptyState';
 import { FilterChips } from '../components/FilterChips';
 import { ProgressBar } from '../components/ProgressBar';
+import { SearchBar } from '../components/SearchBar';
 import { usePlaniva } from '../store';
 import { PRIORITY_META } from '../theme';
 import { FestTask } from '../types';
@@ -38,7 +39,10 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
   } = usePlaniva();
   const accent = activeFestival.accentColor || colors.primary;
 
-  const [quickText, setQuickText] = useState('');
+  const [quickTitle, setQuickTitle] = useState('');
+  const [quickDescription, setQuickDescription] = useState('');
+  const [showQuickDesc, setShowQuickDesc] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('All');
 
@@ -47,6 +51,7 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
 
   const filteredTasks = useMemo(() => {
     const priorityRank = { High: 0, Medium: 1, Low: 2 };
+    const q = searchQuery.trim().toLowerCase();
     return festivalTasks
       .filter((t) => {
         if (statusFilter === 'Pending' && t.done) return false;
@@ -54,25 +59,32 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
         if (priorityFilter !== 'All' && t.priority !== priorityFilter) {
           return false;
         }
+        if (q) {
+          const hay = `${t.title} ${t.description ?? ''} ${t.assignee}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
         return true;
       })
       .sort((a, b) => {
         if (a.done !== b.done) return a.done ? 1 : -1;
         return priorityRank[a.priority] - priorityRank[b.priority];
       });
-  }, [festivalTasks, statusFilter, priorityFilter]);
+  }, [festivalTasks, searchQuery, statusFilter, priorityFilter]);
 
   const handleQuickAdd = () => {
-    const trimmed = quickText.trim();
+    const trimmed = quickTitle.trim();
     if (!trimmed) return;
     addTask({
       title: trimmed,
+      description: quickDescription.trim() || undefined,
       assignee: 'Me',
       dueLabel: 'This week',
       priority: 'Medium',
       done: false,
     });
-    setQuickText('');
+    setQuickTitle('');
+    setQuickDescription('');
+    setShowQuickDesc(false);
   };
 
   return (
@@ -83,9 +95,10 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
     >
       <View style={styles.headerRow}>
         <View>
-          <Text style={[styles.title, { color: colors.text }]}>Checklist</Text>
+          <Text style={[styles.title, { color: colors.text }]}>Tasks</Text>
           <Text style={[styles.subtitle, { color: colors.textSoft }]}>
-            {completedTasksCount} of {festivalTasks.length} tasks done
+            {completedTasksCount} of {festivalTasks.length} tasks done for{' '}
+            {activeFestival.name}
           </Text>
         </View>
         <TouchableOpacity
@@ -94,7 +107,7 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
           style={[styles.addBtn, { backgroundColor: accent }]}
         >
           <Ionicons name="add" size={18} color="#FFFFFF" />
-          <Text style={styles.addBtnText}>Details</Text>
+          <Text style={styles.addBtnText}>Add Task</Text>
         </TouchableOpacity>
       </View>
 
@@ -121,40 +134,86 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
         />
       </View>
 
-      {/* Quick Add Input */}
+      {/* Quick Add Card with Task Name + Optional Description */}
       <View
         style={[
-          styles.quickWrap,
+          styles.quickCard,
           { backgroundColor: colors.surface, borderColor: colors.border },
         ]}
       >
-        <TextInput
-          value={quickText}
-          onChangeText={setQuickText}
-          onSubmitEditing={handleQuickAdd}
-          returnKeyType="done"
-          placeholder="Quick add a task (e.g. Book extension cords)..."
-          placeholderTextColor={colors.textSoft}
-          style={[styles.quickInput, { color: colors.text }]}
-        />
-        <TouchableOpacity
-          onPress={handleQuickAdd}
-          disabled={!quickText.trim()}
-          style={[
-            styles.quickSend,
-            {
-              backgroundColor: quickText.trim() ? accent : colors.surfaceAlt,
-            },
-          ]}
-          accessibilityLabel="Quick add task"
-        >
-          <Ionicons
-            name="arrow-up"
-            size={18}
-            color={quickText.trim() ? '#FFFFFF' : colors.textSoft}
+        <View style={styles.quickWrap}>
+          <TextInput
+            value={quickTitle}
+            onChangeText={setQuickTitle}
+            onSubmitEditing={handleQuickAdd}
+            returnKeyType="done"
+            placeholder="Add a task name..."
+            placeholderTextColor={colors.textSoft}
+            style={[styles.quickInput, { color: colors.text }]}
           />
-        </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => setShowQuickDesc((prev) => !prev)}
+            style={[
+              styles.descToggle,
+              {
+                backgroundColor: showQuickDesc
+                  ? `${accent}18`
+                  : colors.surfaceAlt,
+              },
+            ]}
+            accessibilityLabel="Toggle task description field"
+          >
+            <Ionicons
+              name="document-text-outline"
+              size={17}
+              color={showQuickDesc ? accent : colors.textSoft}
+            />
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={handleQuickAdd}
+            disabled={!quickTitle.trim()}
+            style={[
+              styles.quickSend,
+              {
+                backgroundColor: quickTitle.trim() ? accent : colors.surfaceAlt,
+              },
+            ]}
+            accessibilityLabel="Quick add task"
+          >
+            <Ionicons
+              name="arrow-up"
+              size={18}
+              color={quickTitle.trim() ? '#FFFFFF' : colors.textSoft}
+            />
+          </TouchableOpacity>
+        </View>
+
+        {showQuickDesc && (
+          <TextInput
+            value={quickDescription}
+            onChangeText={setQuickDescription}
+            placeholder="Task description (details, notes, vendor info...)"
+            placeholderTextColor={colors.textSoft}
+            multiline
+            style={[
+              styles.quickDescInput,
+              {
+                color: colors.text,
+                backgroundColor: colors.surfaceAlt,
+                borderColor: colors.border,
+              },
+            ]}
+          />
+        )}
       </View>
+
+      {/* Search Tasks */}
+      <SearchBar
+        value={searchQuery}
+        onChangeText={setSearchQuery}
+        placeholder="Search tasks by name or description..."
+        accessibilityLabel="Search tasks"
+      />
 
       {/* Filters */}
       <FilterChips
@@ -177,8 +236,8 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
           title="No tasks here"
           subtitle={
             festivalTasks.length === 0
-              ? 'Use the quick-add box above to list everything your team needs to prepare.'
-              : 'No tasks match this filter right now.'
+              ? 'Add task names and descriptions to keep your team organized.'
+              : 'No tasks match your search or filter right now.'
           }
           actionLabel="Add Task"
           onAction={onAddTask}
@@ -224,17 +283,42 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
                 </TouchableOpacity>
 
                 <View style={styles.taskBody}>
-                  <Text
-                    style={[
-                      styles.taskTitle,
-                      {
-                        color: task.done ? colors.textSoft : colors.text,
-                        textDecorationLine: task.done ? 'line-through' : 'none',
-                      },
-                    ]}
-                  >
-                    {task.title}
-                  </Text>
+                  <View style={styles.taskTitleRow}>
+                    <Text
+                      style={[
+                        styles.taskTitle,
+                        {
+                          color: task.done ? colors.textSoft : colors.text,
+                          textDecorationLine: task.done ? 'line-through' : 'none',
+                        },
+                      ]}
+                    >
+                      {task.title}
+                    </Text>
+                    <View
+                      style={[styles.priorityPill, { backgroundColor: pBg }]}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 10,
+                          fontWeight: '700',
+                          color: pMeta.color,
+                        }}
+                      >
+                        {task.priority}
+                      </Text>
+                    </View>
+                  </View>
+
+                  {task.description ? (
+                    <Text
+                      style={[styles.taskDesc, { color: colors.textMuted }]}
+                      numberOfLines={2}
+                    >
+                      {task.description}
+                    </Text>
+                  ) : null}
+
                   <View style={styles.metaRow}>
                     <Ionicons
                       name="person-outline"
@@ -242,7 +326,7 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
                       color={colors.textSoft}
                     />
                     <Text
-                      style={[styles.metaText, { color: colors.textMuted }]}
+                      style={[styles.metaText, { color: colors.textSoft }]}
                     >
                       {task.assignee}
                     </Text>
@@ -253,23 +337,11 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
                       color={colors.textSoft}
                     />
                     <Text
-                      style={[styles.metaText, { color: colors.textMuted }]}
+                      style={[styles.metaText, { color: colors.textSoft }]}
                     >
                       {task.dueLabel}
                     </Text>
                   </View>
-                </View>
-
-                <View style={[styles.priorityPill, { backgroundColor: pBg }]}>
-                  <Text
-                    style={{
-                      fontSize: 10,
-                      fontWeight: '700',
-                      color: pMeta.color,
-                    }}
-                  >
-                    {task.priority}
-                  </Text>
                 </View>
               </TouchableOpacity>
             );
@@ -332,35 +404,53 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '800',
   },
+  quickCard: {
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 8,
+    gap: 8,
+  },
   quickWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: 16,
-    paddingLeft: 14,
-    paddingRight: 6,
-    paddingVertical: 6,
-    gap: 8,
+    paddingLeft: 8,
+    gap: 7,
   },
   quickInput: {
     flex: 1,
     fontSize: 14,
     paddingVertical: 6,
   },
-  quickSend: {
+  descToggle: {
     width: 34,
     height: 34,
-    borderRadius: 12,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  quickSend: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickDescInput: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    fontSize: 13,
+    minHeight: 58,
+    textAlignVertical: 'top',
+  },
   listGap: {
-    gap: 9,
+    gap: 10,
     marginTop: 2,
   },
   taskCard: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     borderWidth: 1,
     borderRadius: 16,
     padding: 13,
@@ -373,28 +463,41 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: 1,
   },
   taskBody: {
     flex: 1,
-    gap: 4,
+    gap: 5,
+  },
+  taskTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 8,
   },
   taskTitle: {
+    flex: 1,
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
     lineHeight: 19,
+  },
+  taskDesc: {
+    fontSize: 12,
+    lineHeight: 17,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    marginTop: 1,
   },
   metaText: {
     fontSize: 11,
     fontWeight: '600',
   },
   priorityPill: {
-    paddingHorizontal: 9,
-    paddingVertical: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
     borderRadius: 999,
   },
 });

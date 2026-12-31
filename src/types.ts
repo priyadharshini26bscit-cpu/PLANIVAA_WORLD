@@ -62,6 +62,7 @@ export interface FestTask {
   id: string;
   festivalId: string;
   title: string;
+  description?: string;
   assignee: string;
   dueLabel: string;
   priority: TaskPriority;
