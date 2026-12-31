@@ -1008,7 +1008,6 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
       ) : (
         <View style={styles.listGap}>
           {visibleTasks.map((task) => {
-            const pMeta = PRIORITY_META[task.priority];
             const festInfo = festivalMap.get(task.festivalId);
             const tStatus = getTaskStatusMeta(task);
             const tStatusColor =

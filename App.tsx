@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -14,10 +14,10 @@ import {
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/auth/AuthContext';
-import { AccountModal } from './src/components/AccountModal';
 import { ActivitiesHubModal } from './src/components/ActivitiesHubModal';
 import { BottomTabs } from './src/components/BottomTabs';
 import { ConfirmDialog } from './src/components/ConfirmDialog';
+import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { EventModal } from './src/components/EventModal';
 import { ExpenseModal } from './src/components/ExpenseModal';
 import { FavoritesModal } from './src/components/FavoritesModal';
@@ -83,7 +83,6 @@ function PlanivaShell() {
     string | undefined
   >(undefined);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [deleteTargetFestival, setDeleteTargetFestival] =
     useState<Festival | null>(null);
   const [infoModalOpen, setInfoModalOpen] = useState(false);
@@ -664,10 +663,6 @@ function PlanivaShell() {
         editingExpense={editingExpense}
         onClose={() => setExpenseModalOpen(false)}
       />
-      <AccountModal
-        visible={accountModalOpen}
-        onClose={() => setAccountModalOpen(false)}
-      />
       <FestivalInfoModal
         visible={infoModalOpen}
         initialCategory={infoTarget.category}
@@ -739,13 +734,15 @@ function PlanivaShell() {
 
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <PlanivaProvider>
-        <AuthProvider>
-          <PlanivaShell />
-        </AuthProvider>
-      </PlanivaProvider>
-    </SafeAreaProvider>
+    <ErrorBoundary>
+      <SafeAreaProvider>
+        <PlanivaProvider>
+          <AuthProvider>
+            <PlanivaShell />
+          </AuthProvider>
+        </PlanivaProvider>
+      </SafeAreaProvider>
+    </ErrorBoundary>
   );
 }
 
@@ -785,26 +782,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    flexShrink: 1,
-  },
-  festChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    maxWidth: 170,
-  },
-  festDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  festChipText: {
-    fontSize: 12,
-    fontWeight: '700',
     flexShrink: 1,
   },
   iconBtn: {

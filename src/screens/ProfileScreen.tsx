@@ -28,8 +28,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 }) => {
   const insets = useSafeAreaInsets();
   const { user, updateProfile, logout } = useAuth();
-  const { state, colors, activeFestival, favoriteFestivals, toggleTheme } =
-    usePlaniva();
+  const { state, colors, activeFestival, favoriteFestivals } = usePlaniva();
   const accent = activeFestival.accentColor || colors.primary;
   const heroBg = state.themeMode === 'dark' ? '#251F4E' : '#1E1B4B';
 
