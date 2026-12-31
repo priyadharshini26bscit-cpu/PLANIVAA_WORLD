@@ -7,6 +7,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useAuth } from '../auth/AuthContext';
 import { EmptyState } from '../components/EmptyState';
 import { FilterChips } from '../components/FilterChips';
 import { PlanivaLogo } from '../components/PlanivaLogo';
@@ -51,6 +52,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     toggleTaskDone,
     toggleEventSaved,
   } = usePlaniva();
+  const { user } = useAuth();
+
+  const firstName = user?.name.trim().split(/\s+/)[0] ?? '';
 
   const [eventFilter, setEventFilter] = useState<string>('All');
 
@@ -123,7 +127,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </View>
 
         <Text style={styles.heroTagline}>
-          Plan schedules, rally your student team, and keep every fest on budget.
+          {firstName ? `Hi, ${firstName}! ` : ''}Plan schedules, rally your
+          student team, and keep every fest on budget.
         </Text>
 
         <View style={styles.heroPillRow}>
