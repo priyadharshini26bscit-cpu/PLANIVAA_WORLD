@@ -24,6 +24,7 @@ import {
 interface TasksScreenProps {
   onAddTask: () => void;
   onEditTask: (task: FestTask) => void;
+  onOpenCalendar: () => void;
 }
 
 type StatusFilter = 'All' | 'Pending' | 'Done';
@@ -33,6 +34,7 @@ type SortMode = 'date' | 'priority';
 export const TasksScreen: React.FC<TasksScreenProps> = ({
   onAddTask,
   onEditTask,
+  onOpenCalendar,
 }) => {
   const {
     state,
@@ -253,6 +255,16 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
             </Text>
           </Text>
         </View>
+        <TouchableOpacity
+          onPress={onOpenCalendar}
+          style={[
+            styles.sortBtn,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <Ionicons name="calendar-outline" size={13} color={accent} />
+          <Text style={[styles.sortBtnText, { color: accent }]}>Calendar</Text>
+        </TouchableOpacity>
         <TouchableOpacity
           onPress={() =>
             setSortMode((prev) => (prev === 'date' ? 'priority' : 'date'))

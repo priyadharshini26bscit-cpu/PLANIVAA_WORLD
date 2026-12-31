@@ -26,6 +26,7 @@ import { PlanivaLogo } from './src/components/PlanivaLogo';
 import { TaskModal } from './src/components/TaskModal';
 import { AuthScreen } from './src/screens/AuthScreen';
 import { BudgetScreen } from './src/screens/BudgetScreen';
+import { CalendarScreen } from './src/screens/CalendarScreen';
 import { DashboardScreen } from './src/screens/DashboardScreen';
 import { FestivalDetailsScreen } from './src/screens/FestivalDetailsScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
@@ -53,6 +54,7 @@ function PlanivaShell() {
   const [selectedFestivalId, setSelectedFestivalId] = useState<string | null>(
     null
   );
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [festModalOpen, setFestModalOpen] = useState(false);
   const [festModalMode, setFestModalMode] = useState<'list' | 'create' | 'edit'>(
     'list'
@@ -293,6 +295,53 @@ function PlanivaShell() {
     );
   }
 
+  if (calendarOpen) {
+    return (
+      <View style={[styles.outer, { backgroundColor: colors.background }]}>
+        <StatusBar style={state.themeMode === 'dark' ? 'light' : 'dark'} />
+        <CalendarScreen
+          onBack={() => setCalendarOpen(false)}
+          onOpenFestivalDetails={(fest) => {
+            setCalendarOpen(false);
+            openFestivalDetails(fest);
+          }}
+          onAddTask={openAddTask}
+          onEditTask={openEditTask}
+          onEditMilestone={openEditMilestone}
+        />
+        <TaskModal
+          visible={taskModalOpen}
+          editingTask={editingTask}
+          onSaved={showToast}
+          onClose={() => setTaskModalOpen(false)}
+        />
+        <MilestoneModal
+          visible={milestoneModalOpen}
+          editingMilestone={editingMilestone}
+          defaultFestivalId={milestoneFestId}
+          onClose={() => setMilestoneModalOpen(false)}
+        />
+        {toastMessage && (
+          <View
+            pointerEvents="none"
+            style={[
+              styles.toast,
+              {
+                backgroundColor: colors.text,
+                bottom: Math.max(insets.bottom + 18, 22),
+              },
+            ]}
+          >
+            <Ionicons name="checkmark-circle" size={16} color="#34D399" />
+            <Text style={[styles.toastText, { color: colors.background }]}>
+              {toastMessage}
+            </Text>
+          </View>
+        )}
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.outer, { backgroundColor: colors.background }]}>
       <StatusBar style={state.themeMode === 'dark' ? 'light' : 'dark'} />
@@ -344,6 +393,21 @@ function PlanivaShell() {
                 size={14}
                 color={colors.textSoft}
               />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => setCalendarOpen(true)}
+              activeOpacity={0.8}
+              style={[
+                styles.iconBtn,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                },
+              ]}
+              accessibilityLabel="Open interactive calendar"
+            >
+              <Ionicons name="calendar-outline" size={17} color={colors.text} />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -410,6 +474,7 @@ function PlanivaShell() {
               onEditTask={openEditTask}
               onOpenFestivalInfo={openFestivalInfo}
               onOpenFestivalDetails={openFestivalDetails}
+              onOpenCalendar={() => setCalendarOpen(true)}
               onAddMilestone={() => openAddMilestone()}
               onEditMilestone={openEditMilestone}
             />
@@ -424,6 +489,7 @@ function PlanivaShell() {
             <TasksScreen
               onAddTask={openAddTask}
               onEditTask={openEditTask}
+              onOpenCalendar={() => setCalendarOpen(true)}
             />
           )}
           {activeTab === 'budget' && (
