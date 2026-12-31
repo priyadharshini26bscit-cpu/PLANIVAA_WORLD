@@ -40,6 +40,7 @@ import {
 interface DashboardScreenProps {
   onNavigate: (tab: TabKey) => void;
   onOpenFestivals: () => void;
+  onEditFestival: (festival: Festival) => void;
   onAddEvent: () => void;
   onAddTask: () => void;
   onEditTask: (task: FestTask) => void;
@@ -55,6 +56,7 @@ type TaskStatusFilter = 'All' | 'Pending' | 'Done';
 export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   onNavigate,
   onOpenFestivals,
+  onEditFestival,
   onAddEvent,
   onAddTask,
   onEditTask,
@@ -570,6 +572,23 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                 </Text>
                 <View style={styles.planActions}>
                   <TouchableOpacity
+                    onPress={() => onEditFestival(fest)}
+                    style={[
+                      styles.planChipBtn,
+                      {
+                        backgroundColor: colors.surfaceAlt,
+                        borderColor: colors.border,
+                      },
+                    ]}
+                    accessibilityLabel={`Edit ${fest.name}`}
+                  >
+                    <Text
+                      style={[styles.planChipText, { color: colors.text }]}
+                    >
+                      Edit
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
                     onPress={() => onOpenFestivalDetails(fest)}
                     style={[
                       styles.planChipBtn,
@@ -997,6 +1016,11 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                     {task.priority}
                   </Text>
                 </View>
+                <Ionicons
+                  name="create-outline"
+                  size={15}
+                  color={colors.textSoft}
+                />
               </TouchableOpacity>
             );
           })}

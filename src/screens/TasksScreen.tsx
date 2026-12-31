@@ -367,6 +367,11 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
                         {task.priority}
                       </Text>
                     </View>
+                    <Ionicons
+                      name="create-outline"
+                      size={15}
+                      color={colors.textSoft}
+                    />
                   </View>
 
                   {task.description ? (

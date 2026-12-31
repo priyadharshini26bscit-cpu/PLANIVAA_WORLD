@@ -33,6 +33,8 @@ import { SearchBar } from './SearchBar';
 interface FestivalModalProps {
   visible: boolean;
   initialMode?: 'list' | 'create' | 'edit';
+  editingFestivalId?: string;
+  onSaved?: (message: string) => void;
   onClose: () => void;
 }
 
@@ -84,6 +86,8 @@ const STARTER_TASKS = [
 export const FestivalModal: React.FC<FestivalModalProps> = ({
   visible,
   initialMode = 'list',
+  editingFestivalId,
+  onSaved,
   onClose,
 }) => {
   const {
@@ -98,6 +102,7 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
   } = usePlaniva();
 
   const [mode, setMode] = useState<ModalMode>('list');
+  const [targetEditId, setTargetEditId] = useState<string>(activeFestival.id);
   const [searchQuery, setSearchQuery] = useState('');
   const [name, setName] = useState('');
   const [category, setCategory] = useState<FestivalCategory>('Cultural');
@@ -132,6 +137,7 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
   };
 
   const loadEditDefaults = (fest: Festival) => {
+    setTargetEditId(fest.id);
     setName(fest.name);
     setCategory(fest.category);
     setCampus(fest.campus);
@@ -155,13 +161,17 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
       loadCreateDefaults();
       setMode('create');
     } else if (initialMode === 'edit') {
-      loadEditDefaults(activeFestival);
+      const festToEdit =
+        (editingFestivalId
+          ? state.festivals.find((f) => f.id === editingFestivalId)
+          : undefined) ?? activeFestival;
+      loadEditDefaults(festToEdit);
       setMode('edit');
     } else {
       setMode('list');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible, initialMode]);
+  }, [visible, initialMode, editingFestivalId]);
 
   useEffect(() => {
     if (!resetArmed) return;
@@ -237,9 +247,11 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
 
     if (mode === 'create') {
       addFestival(payload, includeStarterTasks ? STARTER_TASKS : undefined);
+      onSaved?.(`Created "${payload.name}"`);
       onClose();
     } else {
-      updateFestival({ ...payload, id: activeFestival.id });
+      updateFestival({ ...payload, id: targetEditId });
+      onSaved?.(`Updated "${payload.name}"`);
       if (initialMode === 'edit') {
         onClose();
       } else {
@@ -364,25 +376,23 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
                         {formatShortDate(fest.date)} • {fest.campus}
                       </Text>
                     </View>
-                    {isActive && (
-                      <TouchableOpacity
-                        onPress={() => openEdit(fest)}
-                        style={[
-                          styles.editPill,
-                          {
-                            backgroundColor: colors.surface,
-                            borderColor: colors.border,
-                          },
-                        ]}
-                        accessibilityLabel="Edit active festival"
-                      >
-                        <Ionicons
-                          name="create-outline"
-                          size={15}
-                          color={colors.text}
-                        />
-                      </TouchableOpacity>
-                    )}
+                    <TouchableOpacity
+                      onPress={() => openEdit(fest)}
+                      style={[
+                        styles.editPill,
+                        {
+                          backgroundColor: colors.surface,
+                          borderColor: colors.border,
+                        },
+                      ]}
+                      accessibilityLabel={`Edit ${fest.name}`}
+                    >
+                      <Ionicons
+                        name="create-outline"
+                        size={15}
+                        color={colors.text}
+                      />
+                    </TouchableOpacity>
                   </TouchableOpacity>
                 );
               })}
@@ -846,7 +856,8 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
               label="Delete this festival"
               confirmLabel="Tap again to delete festival"
               onConfirm={() => {
-                deleteFestival(activeFestival.id);
+                deleteFestival(targetEditId);
+                onSaved?.('Festival deleted');
                 if (initialMode === 'edit') {
                   onClose();
                 } else {

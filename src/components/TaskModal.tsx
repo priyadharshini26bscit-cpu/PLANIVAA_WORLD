@@ -11,6 +11,7 @@ import { usePlaniva } from '../store';
 import { PRIORITY_META } from '../theme';
 import { FestTask, TASK_PRIORITIES, TaskPriority } from '../types';
 import {
+  addDaysFromISO,
   addDaysToISO,
   getDeadlineBadge,
   isValidISODate,
@@ -21,12 +22,14 @@ import { ModalSheet } from './ModalSheet';
 interface TaskModalProps {
   visible: boolean;
   editingTask: FestTask | null;
+  onSaved?: (message: string) => void;
   onClose: () => void;
 }
 
 export const TaskModal: React.FC<TaskModalProps> = ({
   visible,
   editingTask,
+  onSaved,
   onClose,
 }) => {
   const { state, colors, activeFestival, addTask, updateTask, deleteTask } =
@@ -104,11 +107,13 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         id: editingTask.id,
         festivalId,
       });
+      onSaved?.(`Updated task "${payload.title}"`);
     } else {
       addTask({
         ...payload,
         festivalId,
       });
+      onSaved?.(`Added task "${payload.title}"`);
     }
     onClose();
   };
@@ -248,6 +253,60 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               </TouchableOpacity>
             );
           })}
+          {editingTask && (
+            <>
+              <TouchableOpacity
+                onPress={() => {
+                  const next = addDaysFromISO(dueDate || addDaysToISO(0), 1);
+                  setDueDate(next);
+                  setDueLabel(getDeadlineBadge(next, dueLabel, false).text);
+                  setError('');
+                }}
+                style={[
+                  styles.presetChip,
+                  {
+                    backgroundColor: colors.warningSoft,
+                    borderColor: colors.warning,
+                  },
+                ]}
+              >
+                <Text
+                  style={{
+                    fontSize: 11,
+                    fontWeight: '700',
+                    color: colors.warning,
+                  }}
+                >
+                  Push +1d
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => {
+                  const next = addDaysFromISO(dueDate || addDaysToISO(0), 7);
+                  setDueDate(next);
+                  setDueLabel(getDeadlineBadge(next, dueLabel, false).text);
+                  setError('');
+                }}
+                style={[
+                  styles.presetChip,
+                  {
+                    backgroundColor: colors.warningSoft,
+                    borderColor: colors.warning,
+                  },
+                ]}
+              >
+                <Text
+                  style={{
+                    fontSize: 11,
+                    fontWeight: '700',
+                    color: colors.warning,
+                  }}
+                >
+                  Push +7d
+                </Text>
+              </TouchableOpacity>
+            </>
+          )}
         </View>
         <View style={styles.twoCol}>
           <View style={styles.half}>

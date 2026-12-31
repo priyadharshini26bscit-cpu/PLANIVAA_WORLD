@@ -47,6 +47,7 @@ interface HomeScreenProps {
   onEditTask: (task: FestTask) => void;
   onOpenFestivals: () => void;
   onCreateFestival: () => void;
+  onEditActiveFestival: () => void;
   onOpenFestivalInfo: (festival?: Festival) => void;
   onOpenFestivalDetails: (festival: Festival) => void;
 }
@@ -60,6 +61,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onEditTask,
   onOpenFestivals,
   onCreateFestival,
+  onEditActiveFestival,
   onOpenFestivalInfo,
   onOpenFestivalDetails,
 }) => {
@@ -622,19 +624,41 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               {activeFestival.name} Snapshot
             </Text>
           </View>
-          <TouchableOpacity onPress={() => onNavigate('budget')}>
-            <Text
-              style={{
-                fontSize: 11,
-                fontWeight: '700',
-                color: overBudget ? colors.danger : colors.success,
-              }}
+          <View style={styles.snapshotActions}>
+            <TouchableOpacity
+              onPress={onEditActiveFestival}
+              style={[
+                styles.editPlanPill,
+                {
+                  backgroundColor: colors.surfaceAlt,
+                  borderColor: colors.border,
+                },
+              ]}
+              accessibilityLabel={`Edit ${activeFestival.name}`}
             >
-              {overBudget
-                ? `${formatCurrency(Math.abs(remainingBudget), activeFestival.currency)} over`
-                : `${formatCurrency(remainingBudget, activeFestival.currency)} left`}
-            </Text>
-          </TouchableOpacity>
+              <Ionicons
+                name="create-outline"
+                size={13}
+                color={colors.text}
+              />
+              <Text style={[styles.editPlanText, { color: colors.text }]}>
+                Edit Plan
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => onNavigate('budget')}>
+              <Text
+                style={{
+                  fontSize: 11,
+                  fontWeight: '700',
+                  color: overBudget ? colors.danger : colors.success,
+                }}
+              >
+                {overBudget
+                  ? `${formatCurrency(Math.abs(remainingBudget), activeFestival.currency)} over`
+                  : `${formatCurrency(remainingBudget, activeFestival.currency)} left`}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         <View style={styles.metricsRow}>
@@ -1471,6 +1495,24 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '800',
     flexShrink: 1,
+  },
+  snapshotActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  editPlanPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  editPlanText: {
+    fontSize: 11,
+    fontWeight: '700',
   },
   metricsRow: {
     flexDirection: 'row',

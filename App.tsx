@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -55,6 +55,10 @@ function PlanivaShell() {
   const [festModalMode, setFestModalMode] = useState<'list' | 'create' | 'edit'>(
     'list'
   );
+  const [editingFestivalId, setEditingFestivalId] = useState<
+    string | undefined
+  >(undefined);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [infoModalOpen, setInfoModalOpen] = useState(false);
   const [infoTarget, setInfoTarget] = useState<{
@@ -160,8 +164,22 @@ function PlanivaShell() {
     ? state.festivals.find((f) => f.id === selectedFestivalId) ?? null
     : null;
 
-  const openFestivalModal = (mode: 'list' | 'create' | 'edit' = 'list') => {
+  useEffect(() => {
+    if (!toastMessage) return;
+    const t = setTimeout(() => setToastMessage(null), 2600);
+    return () => clearTimeout(t);
+  }, [toastMessage]);
+
+  const showToast = useCallback((message: string) => {
+    setToastMessage(message);
+  }, []);
+
+  const openFestivalModal = (
+    mode: 'list' | 'create' | 'edit' = 'list',
+    festivalId?: string
+  ) => {
     setFestModalMode(mode);
+    setEditingFestivalId(festivalId);
     setFestModalOpen(true);
   };
 
@@ -177,7 +195,7 @@ function PlanivaShell() {
           festival={detailsFestival}
           onBack={() => setSelectedFestivalId(null)}
           onNavigateTab={setActiveTab}
-          onEditFestival={() => openFestivalModal('edit')}
+          onEditFestival={() => openFestivalModal('edit', detailsFestival.id)}
           onAddEvent={openAddEvent}
           onEditEvent={openEditEvent}
           onAddMilestone={() => openAddMilestone(detailsFestival.id)}
@@ -186,6 +204,8 @@ function PlanivaShell() {
         <FestivalModal
           visible={festModalOpen}
           initialMode={festModalMode}
+          editingFestivalId={editingFestivalId}
+          onSaved={showToast}
           onClose={() => setFestModalOpen(false)}
         />
         <EventModal
@@ -199,6 +219,23 @@ function PlanivaShell() {
           defaultFestivalId={milestoneFestId}
           onClose={() => setMilestoneModalOpen(false)}
         />
+        {toastMessage && (
+          <View
+            pointerEvents="none"
+            style={[
+              styles.toast,
+              {
+                backgroundColor: colors.text,
+                bottom: Math.max(insets.bottom + 18, 22),
+              },
+            ]}
+          >
+            <Ionicons name="checkmark-circle" size={16} color="#34D399" />
+            <Text style={[styles.toastText, { color: colors.background }]}>
+              {toastMessage}
+            </Text>
+          </View>
+        )}
       </View>
     );
   }
@@ -301,6 +338,9 @@ function PlanivaShell() {
               onEditTask={openEditTask}
               onOpenFestivals={() => openFestivalModal('list')}
               onCreateFestival={() => openFestivalModal('create')}
+              onEditActiveFestival={() =>
+                openFestivalModal('edit', activeFestival.id)
+              }
               onOpenFestivalInfo={openFestivalInfo}
               onOpenFestivalDetails={openFestivalDetails}
             />
@@ -309,6 +349,7 @@ function PlanivaShell() {
             <DashboardScreen
               onNavigate={setActiveTab}
               onOpenFestivals={() => openFestivalModal('create')}
+              onEditFestival={(fest) => openFestivalModal('edit', fest.id)}
               onAddEvent={openAddEvent}
               onAddTask={openAddTask}
               onEditTask={openEditTask}
@@ -347,6 +388,8 @@ function PlanivaShell() {
       <FestivalModal
         visible={festModalOpen}
         initialMode={festModalMode}
+        editingFestivalId={editingFestivalId}
+        onSaved={showToast}
         onClose={() => setFestModalOpen(false)}
       />
       <EventModal
@@ -357,6 +400,7 @@ function PlanivaShell() {
       <TaskModal
         visible={taskModalOpen}
         editingTask={editingTask}
+        onSaved={showToast}
         onClose={() => setTaskModalOpen(false)}
       />
       <ExpenseModal
@@ -380,6 +424,23 @@ function PlanivaShell() {
         defaultFestivalId={milestoneFestId}
         onClose={() => setMilestoneModalOpen(false)}
       />
+      {toastMessage && (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.toast,
+            {
+              backgroundColor: colors.text,
+              bottom: Math.max(insets.bottom + 76, 82),
+            },
+          ]}
+        >
+          <Ionicons name="checkmark-circle" size={16} color="#34D399" />
+          <Text style={[styles.toastText, { color: colors.background }]}>
+            {toastMessage}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -476,5 +537,20 @@ const styles = StyleSheet.create({
   },
   screenArea: {
     flex: 1,
+  },
+  toast: {
+    position: 'absolute',
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    paddingHorizontal: 15,
+    paddingVertical: 10,
+    borderRadius: 999,
+    maxWidth: '90%',
+  },
+  toastText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
 });
