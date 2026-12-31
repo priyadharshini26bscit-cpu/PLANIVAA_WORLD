@@ -64,6 +64,7 @@ export interface FestTask {
   title: string;
   description?: string;
   assignee: string;
+  dueDate?: string; // YYYY-MM-DD
   dueLabel: string;
   priority: TaskPriority;
   done: boolean;

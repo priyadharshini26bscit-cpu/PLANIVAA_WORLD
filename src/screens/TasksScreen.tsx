@@ -15,6 +15,11 @@ import { SearchBar } from '../components/SearchBar';
 import { usePlaniva } from '../store';
 import { PRIORITY_META } from '../theme';
 import { FestTask } from '../types';
+import {
+  addDaysToISO,
+  compareTasksByDate,
+  getDeadlineBadge,
+} from '../utils';
 
 interface TasksScreenProps {
   onAddTask: () => void;
@@ -23,6 +28,7 @@ interface TasksScreenProps {
 
 type StatusFilter = 'All' | 'Pending' | 'Done';
 type PriorityFilter = 'All' | 'High' | 'Medium' | 'Low';
+type SortMode = 'date' | 'priority';
 
 export const TasksScreen: React.FC<TasksScreenProps> = ({
   onAddTask,
@@ -45,6 +51,7 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('All');
+  const [sortMode, setSortMode] = useState<SortMode>('date');
 
   const progress =
     festivalTasks.length > 0 ? completedTasksCount / festivalTasks.length : 0;
@@ -66,10 +73,15 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
         return true;
       })
       .sort((a, b) => {
+        if (sortMode === 'date') {
+          const byDate = compareTasksByDate(a, b);
+          if (byDate !== 0) return byDate;
+          return priorityRank[a.priority] - priorityRank[b.priority];
+        }
         if (a.done !== b.done) return a.done ? 1 : -1;
         return priorityRank[a.priority] - priorityRank[b.priority];
       });
-  }, [festivalTasks, searchQuery, statusFilter, priorityFilter]);
+  }, [festivalTasks, searchQuery, statusFilter, priorityFilter, sortMode]);
 
   const handleQuickAdd = () => {
     const trimmed = quickTitle.trim();
@@ -78,7 +90,8 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
       title: trimmed,
       description: quickDescription.trim() || undefined,
       assignee: 'Me',
-      dueLabel: 'This week',
+      dueDate: addDaysToISO(7),
+      dueLabel: 'In 7 days',
       priority: 'Medium',
       done: false,
     });
@@ -229,6 +242,33 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
         getLabel={(p) => (p === 'All' ? 'Any Priority' : `${p} Priority`)}
       />
 
+      {/* Deadline Sort Bar */}
+      <View style={styles.sortRow}>
+        <View style={styles.sortLabelWrap}>
+          <Ionicons name="calendar-outline" size={14} color={accent} />
+          <Text style={[styles.sortLabel, { color: colors.textMuted }]}>
+            Deadlines sorted by{' '}
+            <Text style={{ fontWeight: '800', color: colors.text }}>
+              {sortMode === 'date' ? 'Date Order' : 'Priority'}
+            </Text>
+          </Text>
+        </View>
+        <TouchableOpacity
+          onPress={() =>
+            setSortMode((prev) => (prev === 'date' ? 'priority' : 'date'))
+          }
+          style={[
+            styles.sortBtn,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <Ionicons name="swap-vertical" size={13} color={accent} />
+          <Text style={[styles.sortBtnText, { color: accent }]}>
+            {sortMode === 'date' ? 'Sort: Priority' : 'Sort: Date'}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
       {/* Task List */}
       {filteredTasks.length === 0 ? (
         <EmptyState
@@ -248,6 +288,25 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
             const pMeta = PRIORITY_META[task.priority];
             const pBg =
               state.themeMode === 'dark' ? pMeta.bgDark : pMeta.bgLight;
+            const deadline = getDeadlineBadge(
+              task.dueDate,
+              task.dueLabel,
+              task.done
+            );
+            const deadlineColor =
+              deadline.tone === 'danger'
+                ? colors.danger
+                : deadline.tone === 'warning'
+                ? colors.warning
+                : deadline.tone === 'done'
+                ? colors.textSoft
+                : colors.textMuted;
+            const deadlineBg =
+              deadline.tone === 'danger'
+                ? colors.dangerSoft
+                : deadline.tone === 'warning'
+                ? colors.warningSoft
+                : colors.surfaceAlt;
             return (
               <TouchableOpacity
                 key={task.id}
@@ -320,6 +379,26 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
                   ) : null}
 
                   <View style={styles.metaRow}>
+                    <View
+                      style={[
+                        styles.deadlineBadge,
+                        { backgroundColor: deadlineBg },
+                      ]}
+                    >
+                      <Ionicons
+                        name="calendar-outline"
+                        size={11}
+                        color={deadlineColor}
+                      />
+                      <Text
+                        style={[
+                          styles.deadlineText,
+                          { color: deadlineColor },
+                        ]}
+                      >
+                        {deadline.text}
+                      </Text>
+                    </View>
                     <Ionicons
                       name="person-outline"
                       size={12}
@@ -329,17 +408,6 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
                       style={[styles.metaText, { color: colors.textSoft }]}
                     >
                       {task.assignee}
-                    </Text>
-                    <Text style={{ color: colors.border }}>•</Text>
-                    <Ionicons
-                      name="time-outline"
-                      size={12}
-                      color={colors.textSoft}
-                    />
-                    <Text
-                      style={[styles.metaText, { color: colors.textSoft }]}
-                    >
-                      {task.dueLabel}
                     </Text>
                   </View>
                 </View>
@@ -485,8 +553,51 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
   },
+  sortRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 2,
+  },
+  sortLabelWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  sortLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  sortBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  sortBtnText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  deadlineBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 999,
+    marginRight: 4,
+  },
+  deadlineText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
   metaRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 4,
     marginTop: 1,

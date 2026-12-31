@@ -44,7 +44,8 @@ const STARTER_TASKS = [
     description:
       'Submit event request letter and lock in date, hall access, and power setup.',
     assignee: 'Me',
-    dueLabel: 'Week 1',
+    dueDate: addDaysToISO(3),
+    dueLabel: 'In 3 days',
     priority: 'High' as const,
     done: false,
   },
@@ -53,7 +54,8 @@ const STARTER_TASKS = [
     description:
       'Create a clean banner with date, venue, and registration contact details.',
     assignee: 'Team',
-    dueLabel: 'Week 1',
+    dueDate: addDaysToISO(5),
+    dueLabel: 'In 5 days',
     priority: 'Medium' as const,
     done: false,
   },
@@ -62,7 +64,8 @@ const STARTER_TASKS = [
     description:
       'Split members across check-in, stage support, decor, and hospitality.',
     assignee: 'Team',
-    dueLabel: 'Week 2',
+    dueDate: addDaysToISO(9),
+    dueLabel: 'In 9 days',
     priority: 'Medium' as const,
     done: false,
   },
@@ -71,6 +74,7 @@ const STARTER_TASKS = [
     description:
       'Compare quotes for lighting, printing, and snacks before confirming bookings.',
     assignee: 'Me',
+    dueDate: addDaysToISO(11),
     dueLabel: 'Before fest',
     priority: 'High' as const,
     done: false,

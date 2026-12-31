@@ -215,6 +215,7 @@ export function buildSeedState(): PlanivaState {
         description:
           'Verify 4 cordless mics, stage monitors, and 4:00 PM soundcheck slot with AV vendor.',
         assignee: 'Aarav',
+        dueDate: addDaysToISO(2),
         dueLabel: 'In 2 days',
         priority: 'High',
         done: true,
@@ -226,6 +227,7 @@ export function buildSeedState(): PlanivaState {
         description:
           'Use final A3 design with QR code for schedule and pin up across all hostel blocks.',
         assignee: 'Priya',
+        dueDate: addDaysToISO(3),
         dueLabel: 'In 3 days',
         priority: 'High',
         done: false,
@@ -237,6 +239,7 @@ export function buildSeedState(): PlanivaState {
         description:
           'Confirm gloves, covered bins, drinking water source, and stall safety sign-off.',
         assignee: 'Me',
+        dueDate: addDaysToISO(5),
         dueLabel: 'In 5 days',
         priority: 'Medium',
         done: false,
@@ -248,6 +251,7 @@ export function buildSeedState(): PlanivaState {
         description:
           'Pick warm-white string lights (6 sets) and reusable cloth flags for main quad.',
         assignee: 'Rohan',
+        dueDate: addDaysToISO(6),
         dueLabel: 'In 6 days',
         priority: 'Medium',
         done: true,
@@ -259,6 +263,7 @@ export function buildSeedState(): PlanivaState {
         description:
           'Split 16 volunteers into morning and evening teams with clear stage/gate contacts.',
         assignee: 'Sneha',
+        dueDate: addDaysToISO(9),
         dueLabel: 'In 9 days',
         priority: 'Low',
         done: false,
@@ -270,6 +275,7 @@ export function buildSeedState(): PlanivaState {
         description:
           'Label spare cables and keep two charged battery packs backstage.',
         assignee: 'Kabir',
+        dueDate: addDaysToISO(14),
         dueLabel: 'Day 1 AM',
         priority: 'High',
         done: false,
@@ -281,6 +287,7 @@ export function buildSeedState(): PlanivaState {
         description:
           'Coordinate morning delivery to Heritage Courtyard for Pongal cook-off teams.',
         assignee: 'Kavya',
+        dueDate: addDaysToISO(5),
         dueLabel: 'In 5 days',
         priority: 'High',
         done: true,
@@ -292,6 +299,7 @@ export function buildSeedState(): PlanivaState {
         description:
           'Share judging criteria and registration link with department coordinators.',
         assignee: 'Me',
+        dueDate: addDaysToISO(8),
         dueLabel: 'In 8 days',
         priority: 'Medium',
         done: false,
@@ -303,6 +311,7 @@ export function buildSeedState(): PlanivaState {
         description:
           'Confirm travel timing, honorarium details, and shaded seating for performers.',
         assignee: 'Ananya',
+        dueDate: addDaysToISO(6),
         dueLabel: 'In 6 days',
         priority: 'High',
         done: true,
@@ -314,6 +323,7 @@ export function buildSeedState(): PlanivaState {
         description:
           'Arrange 8 sturdy tables with cloth drapes under the Banyan Grove canopy.',
         assignee: 'Vikram',
+        dueDate: addDaysToISO(11),
         dueLabel: 'In 11 days',
         priority: 'Medium',
         done: false,
@@ -325,6 +335,7 @@ export function buildSeedState(): PlanivaState {
         description:
           'Attach rubric PDF, schedule timings, and Auditorium 2 parking pass details.',
         assignee: 'Me',
+        dueDate: addDaysToISO(7),
         dueLabel: 'In 7 days',
         priority: 'High',
         done: false,
@@ -336,6 +347,7 @@ export function buildSeedState(): PlanivaState {
         description:
           'Test two 5G backup routers to keep project demos online during peak hours.',
         assignee: 'Nikhil',
+        dueDate: addDaysToISO(12),
         dueLabel: 'In 12 days',
         priority: 'Medium',
         done: false,

@@ -10,6 +10,11 @@ import {
 import { usePlaniva } from '../store';
 import { PRIORITY_META } from '../theme';
 import { FestTask, TASK_PRIORITIES, TaskPriority } from '../types';
+import {
+  addDaysToISO,
+  getDeadlineBadge,
+  isValidISODate,
+} from '../utils';
 import { ConfirmDeleteButton } from './ConfirmDeleteButton';
 import { ModalSheet } from './ModalSheet';
 
@@ -32,7 +37,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   const [description, setDescription] = useState('');
   const [festivalId, setFestivalId] = useState(activeFestival.id);
   const [assignee, setAssignee] = useState('Me');
-  const [dueLabel, setDueLabel] = useState('This week');
+  const [dueDate, setDueDate] = useState(addDaysToISO(7));
+  const [dueLabel, setDueLabel] = useState('In 7 days');
   const [priority, setPriority] = useState<TaskPriority>('Medium');
   const [error, setError] = useState('');
 
@@ -43,6 +49,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       setDescription(editingTask.description ?? '');
       setFestivalId(editingTask.festivalId);
       setAssignee(editingTask.assignee);
+      setDueDate(editingTask.dueDate ?? '');
       setDueLabel(editingTask.dueLabel);
       setPriority(editingTask.priority);
     } else {
@@ -50,24 +57,43 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       setDescription('');
       setFestivalId(activeFestival.id);
       setAssignee('Me');
-      setDueLabel('This week');
+      const defDate = addDaysToISO(7);
+      setDueDate(defDate);
+      setDueLabel('In 7 days');
       setPriority('Medium');
     }
     setError('');
   }, [visible, editingTask, activeFestival.id]);
+
+  const applyDatePreset = (days: number) => {
+    const nextISO = addDaysToISO(days);
+    setDueDate(nextISO);
+    setDueLabel(days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`);
+    setError('');
+  };
 
   const handleSave = () => {
     if (!title.trim()) {
       setError('Please enter a task name.');
       return;
     }
+    const trimmedDate = dueDate.trim();
+    if (trimmedDate && !isValidISODate(trimmedDate)) {
+      setError('Due date must use YYYY-MM-DD (e.g. 2027-01-10).');
+      return;
+    }
 
     const cleanDesc = description.trim();
+    const previewBadge = trimmedDate
+      ? getDeadlineBadge(trimmedDate, dueLabel, false).text
+      : dueLabel.trim() || 'Soon';
+
     const payload = {
       title: title.trim(),
       description: cleanDesc || undefined,
       assignee: assignee.trim() || 'Team',
-      dueLabel: dueLabel.trim() || 'Soon',
+      dueDate: trimmedDate || undefined,
+      dueLabel: previewBadge,
       priority,
       done: editingTask ? editingTask.done : false,
     };
@@ -184,43 +210,87 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         </View>
       )}
 
-      <View style={styles.twoCol}>
-        <View style={[styles.field, styles.half]}>
-          <Text style={[styles.label, { color: colors.textMuted }]}>
-            Assigned To
+      <View style={styles.field}>
+        <Text style={[styles.label, { color: colors.textMuted }]}>
+          Deadline Date (YYYY-MM-DD)
+        </Text>
+        <View style={styles.presetRow}>
+          {[
+            { label: 'Today', days: 0 },
+            { label: 'Tomorrow', days: 1 },
+            { label: '+3d', days: 3 },
+            { label: '+7d', days: 7 },
+            { label: '+14d', days: 14 },
+          ].map((preset) => {
+            const target = addDaysToISO(preset.days);
+            const active = dueDate === target;
+            return (
+              <TouchableOpacity
+                key={preset.label}
+                onPress={() => applyDatePreset(preset.days)}
+                style={[
+                  styles.presetChip,
+                  {
+                    backgroundColor: active ? accent : colors.surfaceAlt,
+                    borderColor: active ? accent : colors.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={{
+                    fontSize: 11,
+                    fontWeight: '700',
+                    color: active ? '#FFFFFF' : colors.textMuted,
+                  }}
+                >
+                  {preset.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+        <View style={styles.twoCol}>
+          <View style={styles.half}>
+            <TextInput
+              value={dueDate}
+              onChangeText={(v) => {
+                setDueDate(v);
+                setError('');
+              }}
+              placeholder="2027-01-10"
+              placeholderTextColor={colors.textSoft}
+              style={[
+                styles.input,
+                {
+                  backgroundColor: colors.surfaceAlt,
+                  color: colors.text,
+                  borderColor: colors.border,
+                },
+              ]}
+            />
+          </View>
+          <View style={styles.half}>
+            <TextInput
+              value={assignee}
+              onChangeText={setAssignee}
+              placeholder="Assigned to (e.g. Me)"
+              placeholderTextColor={colors.textSoft}
+              style={[
+                styles.input,
+                {
+                  backgroundColor: colors.surfaceAlt,
+                  color: colors.text,
+                  borderColor: colors.border,
+                },
+              ]}
+            />
+          </View>
+        </View>
+        {dueDate.trim() && isValidISODate(dueDate.trim()) ? (
+          <Text style={[styles.deadlinePreview, { color: colors.textSoft }]}>
+            Deadline: {getDeadlineBadge(dueDate.trim(), dueLabel, false).text}
           </Text>
-          <TextInput
-            value={assignee}
-            onChangeText={setAssignee}
-            placeholder="Me"
-            placeholderTextColor={colors.textSoft}
-            style={[
-              styles.input,
-              {
-                backgroundColor: colors.surfaceAlt,
-                color: colors.text,
-                borderColor: colors.border,
-              },
-            ]}
-          />
-        </View>
-        <View style={[styles.field, styles.half]}>
-          <Text style={[styles.label, { color: colors.textMuted }]}>Due</Text>
-          <TextInput
-            value={dueLabel}
-            onChangeText={setDueLabel}
-            placeholder="In 3 days"
-            placeholderTextColor={colors.textSoft}
-            style={[
-              styles.input,
-              {
-                backgroundColor: colors.surfaceAlt,
-                color: colors.text,
-                borderColor: colors.border,
-              },
-            ]}
-          />
-        </View>
+        ) : null}
       </View>
 
       <View style={styles.field}>
@@ -312,6 +382,21 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: 999,
     borderWidth: 1,
+  },
+  presetRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  presetChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  deadlinePreview: {
+    fontSize: 11,
+    fontWeight: '600',
   },
   twoCol: {
     flexDirection: 'row',

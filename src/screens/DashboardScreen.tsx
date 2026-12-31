@@ -25,9 +25,11 @@ import {
   TaskPriority,
 } from '../types';
 import {
+  compareTasksByDate,
   formatCountdownLabel,
   formatCurrency,
   formatShortDate,
+  getDeadlineBadge,
 } from '../utils';
 
 interface DashboardScreenProps {
@@ -149,7 +151,8 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
         return true;
       })
       .sort((a, b) => {
-        if (a.done !== b.done) return a.done ? 1 : -1;
+        const byDate = compareTasksByDate(a, b);
+        if (byDate !== 0) return byDate;
         return rank[a.priority] - rank[b.priority];
       });
   }, [scopedTasks, taskFilter]);
@@ -621,7 +624,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
             Tasks Progress
           </Text>
           <Text style={[styles.sectionSub, { color: colors.textSoft }]}>
-            Filter by festival scope and completion status
+            Deadlines ordered earliest first
           </Text>
         </View>
       </View>
@@ -833,7 +836,11 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                       style={[styles.taskMetaText, { color: colors.textSoft }]}
                       numberOfLines={1}
                     >
-                      {task.assignee} • {task.dueLabel}
+                      {task.assignee} •{' '}
+                      {
+                        getDeadlineBadge(task.dueDate, task.dueLabel, task.done)
+                          .text
+                      }
                     </Text>
                   </View>
                 </View>

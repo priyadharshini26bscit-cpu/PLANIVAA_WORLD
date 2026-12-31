@@ -31,9 +31,11 @@ import {
   TabKey,
 } from '../types';
 import {
+  compareTasksByDate,
   formatCountdownLabel,
   formatCurrency,
   formatShortDate,
+  getDeadlineBadge,
 } from '../utils';
 
 interface HomeScreenProps {
@@ -136,7 +138,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   }, [festivalEvents, effectiveFilter]);
 
   const previewTasks = useMemo(
-    () => festivalTasks.filter((t) => !t.done).slice(0, 3),
+    () =>
+      festivalTasks
+        .filter((t) => !t.done)
+        .sort(compareTasksByDate)
+        .slice(0, 3),
     [festivalTasks]
   );
 
@@ -1034,7 +1040,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     {task.title}
                   </Text>
                   <Text style={[styles.taskMeta, { color: colors.textSoft }]}>
-                    {task.assignee} • {task.dueLabel}
+                    {task.assignee} •{' '}
+                    {
+                      getDeadlineBadge(task.dueDate, task.dueLabel, task.done)
+                        .text
+                    }
                   </Text>
                 </View>
                 <View style={[styles.priorityTag, { backgroundColor: pBg }]}>

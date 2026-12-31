@@ -87,6 +87,57 @@ export function isEndBeforeStart(startISO: string, endISO: string): boolean {
   return end.getTime() < start.getTime();
 }
 
+export function formatTinyDate(dateStr: string): string {
+  const parsed = parseISODate(dateStr);
+  if (!parsed) return dateStr;
+  return parsed.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+export function getDeadlineBadge(
+  dueDate: string | undefined,
+  fallbackLabel: string,
+  done: boolean
+): { text: string; tone: 'danger' | 'warning' | 'normal' | 'done' } {
+  if (!dueDate || !parseISODate(dueDate)) {
+    return {
+      text: fallbackLabel || 'No date',
+      tone: done ? 'done' : 'normal',
+    };
+  }
+  const days = getDaysUntil(dueDate);
+  const shortDate = formatTinyDate(dueDate);
+  if (done) {
+    return { text: shortDate, tone: 'done' };
+  }
+  if (days < 0) {
+    const overdueDays = Math.abs(days);
+    return {
+      text: `${shortDate} • ${overdueDays}d overdue`,
+      tone: 'danger',
+    };
+  }
+  if (days === 0) return { text: `${shortDate} • Today`, tone: 'danger' };
+  if (days === 1) return { text: `${shortDate} • Tomorrow`, tone: 'warning' };
+  if (days <= 3) return { text: `${shortDate} • In ${days}d`, tone: 'warning' };
+  return { text: `${shortDate} • In ${days}d`, tone: 'normal' };
+}
+
+export function compareTasksByDate(
+  a: { dueDate?: string; done: boolean },
+  b: { dueDate?: string; done: boolean }
+): number {
+  if (a.done !== b.done) return a.done ? 1 : -1;
+  const aDate = a.dueDate ? parseISODate(a.dueDate) : null;
+  const bDate = b.dueDate ? parseISODate(b.dueDate) : null;
+  if (aDate && bDate) return aDate.getTime() - bDate.getTime();
+  if (aDate && !bDate) return -1;
+  if (!aDate && bDate) return 1;
+  return 0;
+}
+
 export function isValidISODate(dateStr: string): boolean {
   return parseISODate(dateStr) !== null;
 }
