@@ -159,6 +159,46 @@ function PlanivaShell() {
     setInfoModalOpen(true);
   };
 
+  useEffect(() => {
+    if (!toastMessage) return;
+    const t = setTimeout(() => setToastMessage(null), 2600);
+    return () => clearTimeout(t);
+  }, [toastMessage]);
+
+  useEffect(() => {
+    if (!user) {
+      setActiveTab('home');
+      setSelectedFestivalId(null);
+      setCalendarOpen(false);
+      setProfileOpen(false);
+      setSettingsOpen(false);
+      setReportOpen(false);
+      setActivitiesOpen(false);
+      setFavoritesOpen(false);
+      setNotificationsOpen(false);
+      setFestModalOpen(false);
+      setInfoModalOpen(false);
+      setEventModalOpen(false);
+      setTaskModalOpen(false);
+      setExpenseModalOpen(false);
+      setMilestoneModalOpen(false);
+      setDeleteTargetFestival(null);
+    }
+  }, [user]);
+
+  const showToast = useCallback(
+    (message: string) => {
+      if (!state.settings.toastFeedbackEnabled) return;
+      setToastMessage(message);
+    },
+    [state.settings.toastFeedbackEnabled]
+  );
+
+  const unreadAlertsCount = useMemo(
+    () => buildSmartAlerts(state).filter((a) => !a.read).length,
+    [state]
+  );
+
   if (!state.hydrated || !authHydrated) {
     return (
       <View
@@ -188,25 +228,6 @@ function PlanivaShell() {
   const detailsFestival = selectedFestivalId
     ? state.festivals.find((f) => f.id === selectedFestivalId) ?? null
     : null;
-
-  useEffect(() => {
-    if (!toastMessage) return;
-    const t = setTimeout(() => setToastMessage(null), 2600);
-    return () => clearTimeout(t);
-  }, [toastMessage]);
-
-  const showToast = useCallback(
-    (message: string) => {
-      if (!state.settings.toastFeedbackEnabled) return;
-      setToastMessage(message);
-    },
-    [state.settings.toastFeedbackEnabled]
-  );
-
-  const unreadAlertsCount = useMemo(
-    () => buildSmartAlerts(state).filter((a) => !a.read).length,
-    [state]
-  );
 
   const openFestivalModal = (
     mode: 'list' | 'create' | 'edit' = 'list',

@@ -11,6 +11,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.planiva.studentplanner",
       "adaptiveIcon": {
         "backgroundColor": "#FF6B4A",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -24,6 +25,12 @@
     },
     "plugins": [
       "expo-secure-store"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "464f00b2-a881-4112-b153-ba8b79eb5fac"
+      }
+    },
+    "owner": "dharshiniganesan"
   }
 }
