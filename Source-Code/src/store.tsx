@@ -1,0 +1,430 @@
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useReducer,
+} from 'react';
+import { buildSeedState } from './seedData';
+import { loadPlanivaState, savePlanivaState } from './storage';
+import { getThemeColors, ThemeColors } from './theme';
+import {
+  Expense,
+  Festival,
+  FestEvent,
+  FestTask,
+  PlanivaState,
+  ThemeMode,
+} from './types';
+import { createId } from './utils';
+
+type Action =
+  | { type: 'HYDRATE'; payload: PlanivaState }
+  | { type: 'RESET_DEMO' }
+  | { type: 'SET_THEME'; payload: ThemeMode }
+  | { type: 'SET_ACTIVE_FESTIVAL'; payload: string }
+  | { type: 'ADD_FESTIVAL'; payload: Omit<Festival, 'id'> }
+  | { type: 'UPDATE_FESTIVAL'; payload: Festival }
+  | { type: 'DELETE_FESTIVAL'; payload: string }
+  | { type: 'ADD_EVENT'; payload: Omit<FestEvent, 'id' | 'festivalId'> }
+  | { type: 'UPDATE_EVENT'; payload: FestEvent }
+  | { type: 'TOGGLE_EVENT_SAVED'; payload: string }
+  | { type: 'DELETE_EVENT'; payload: string }
+  | { type: 'ADD_TASK'; payload: Omit<FestTask, 'id' | 'festivalId'> }
+  | { type: 'UPDATE_TASK'; payload: FestTask }
+  | { type: 'TOGGLE_TASK_DONE'; payload: string }
+  | { type: 'DELETE_TASK'; payload: string }
+  | { type: 'ADD_EXPENSE'; payload: Omit<Expense, 'id' | 'festivalId'> }
+  | { type: 'UPDATE_EXPENSE'; payload: Expense }
+  | { type: 'DELETE_EXPENSE'; payload: string };
+
+const initialSeed = buildSeedState();
+const initialState: PlanivaState = {
+  ...initialSeed,
+  hydrated: false,
+};
+
+function reducer(state: PlanivaState, action: Action): PlanivaState {
+  switch (action.type) {
+    case 'HYDRATE':
+      return { ...action.payload, hydrated: true };
+
+    case 'RESET_DEMO': {
+      const fresh = buildSeedState();
+      return {
+        ...fresh,
+        themeMode: state.themeMode,
+        hydrated: true,
+      };
+    }
+
+    case 'SET_THEME':
+      return { ...state, themeMode: action.payload };
+
+    case 'SET_ACTIVE_FESTIVAL':
+      if (!state.festivals.some((f) => f.id === action.payload)) return state;
+      return { ...state, activeFestivalId: action.payload };
+
+    case 'ADD_FESTIVAL': {
+      const newFestival: Festival = {
+        ...action.payload,
+        id: createId('fest'),
+      };
+      return {
+        ...state,
+        festivals: [newFestival, ...state.festivals],
+        activeFestivalId: newFestival.id,
+      };
+    }
+
+    case 'UPDATE_FESTIVAL':
+      return {
+        ...state,
+        festivals: state.festivals.map((f) =>
+          f.id === action.payload.id ? action.payload : f
+        ),
+      };
+
+    case 'DELETE_FESTIVAL': {
+      if (state.festivals.length <= 1) return state;
+      const remaining = state.festivals.filter((f) => f.id !== action.payload);
+      return {
+        ...state,
+        festivals: remaining,
+        activeFestivalId:
+          state.activeFestivalId === action.payload
+            ? remaining[0].id
+            : state.activeFestivalId,
+        events: state.events.filter((e) => e.festivalId !== action.payload),
+        tasks: state.tasks.filter((t) => t.festivalId !== action.payload),
+        expenses: state.expenses.filter((x) => x.festivalId !== action.payload),
+      };
+    }
+
+    case 'ADD_EVENT': {
+      const newEvent: FestEvent = {
+        ...action.payload,
+        id: createId('evt'),
+        festivalId: state.activeFestivalId,
+      };
+      return { ...state, events: [newEvent, ...state.events] };
+    }
+
+    case 'UPDATE_EVENT':
+      return {
+        ...state,
+        events: state.events.map((e) =>
+          e.id === action.payload.id ? action.payload : e
+        ),
+      };
+
+    case 'TOGGLE_EVENT_SAVED':
+      return {
+        ...state,
+        events: state.events.map((e) =>
+          e.id === action.payload ? { ...e, saved: !e.saved } : e
+        ),
+      };
+
+    case 'DELETE_EVENT':
+      return {
+        ...state,
+        events: state.events.filter((e) => e.id !== action.payload),
+      };
+
+    case 'ADD_TASK': {
+      const newTask: FestTask = {
+        ...action.payload,
+        id: createId('tsk'),
+        festivalId: state.activeFestivalId,
+      };
+      return { ...state, tasks: [newTask, ...state.tasks] };
+    }
+
+    case 'UPDATE_TASK':
+      return {
+        ...state,
+        tasks: state.tasks.map((t) =>
+          t.id === action.payload.id ? action.payload : t
+        ),
+      };
+
+    case 'TOGGLE_TASK_DONE':
+      return {
+        ...state,
+        tasks: state.tasks.map((t) =>
+          t.id === action.payload ? { ...t, done: !t.done } : t
+        ),
+      };
+
+    case 'DELETE_TASK':
+      return {
+        ...state,
+        tasks: state.tasks.filter((t) => t.id !== action.payload),
+      };
+
+    case 'ADD_EXPENSE': {
+      const newExpense: Expense = {
+        ...action.payload,
+        id: createId('exp'),
+        festivalId: state.activeFestivalId,
+      };
+      return { ...state, expenses: [newExpense, ...state.expenses] };
+    }
+
+    case 'UPDATE_EXPENSE':
+      return {
+        ...state,
+        expenses: state.expenses.map((x) =>
+          x.id === action.payload.id ? action.payload : x
+        ),
+      };
+
+    case 'DELETE_EXPENSE':
+      return {
+        ...state,
+        expenses: state.expenses.filter((x) => x.id !== action.payload),
+      };
+
+    default:
+      return state;
+  }
+}
+
+interface PlanivaContextValue {
+  state: PlanivaState;
+  colors: ThemeColors;
+  activeFestival: Festival;
+  festivalEvents: FestEvent[];
+  festivalTasks: FestTask[];
+  festivalExpenses: Expense[];
+  totalSpent: number;
+  completedTasksCount: number;
+  pendingTasksCount: number;
+  toggleTheme: () => void;
+  resetDemoData: () => void;
+  setActiveFestival: (id: string) => void;
+  addFestival: (festival: Omit<Festival, 'id'>) => void;
+  updateFestival: (festival: Festival) => void;
+  deleteFestival: (id: string) => void;
+  addEvent: (event: Omit<FestEvent, 'id' | 'festivalId'>) => void;
+  updateEvent: (event: FestEvent) => void;
+  toggleEventSaved: (id: string) => void;
+  deleteEvent: (id: string) => void;
+  addTask: (task: Omit<FestTask, 'id' | 'festivalId'>) => void;
+  updateTask: (task: FestTask) => void;
+  toggleTaskDone: (id: string) => void;
+  deleteTask: (id: string) => void;
+  addExpense: (expense: Omit<Expense, 'id' | 'festivalId'>) => void;
+  updateExpense: (expense: Expense) => void;
+  deleteExpense: (id: string) => void;
+}
+
+const PlanivaContext = createContext<PlanivaContextValue | null>(null);
+
+export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
+  const [state, dispatch] = useReducer(reducer, initialState);
+
+  useEffect(() => {
+    let mounted = true;
+    loadPlanivaState().then((saved) => {
+      if (!mounted) return;
+      dispatch({ type: 'HYDRATE', payload: saved ?? buildSeedState() });
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!state.hydrated) return;
+    savePlanivaState(state);
+  }, [state]);
+
+  const activeFestival = useMemo(() => {
+    return (
+      state.festivals.find((f) => f.id === state.activeFestivalId) ??
+      state.festivals[0]
+    );
+  }, [state.festivals, state.activeFestivalId]);
+
+  const festivalEvents = useMemo(
+    () => state.events.filter((e) => e.festivalId === activeFestival.id),
+    [state.events, activeFestival.id]
+  );
+
+  const festivalTasks = useMemo(
+    () => state.tasks.filter((t) => t.festivalId === activeFestival.id),
+    [state.tasks, activeFestival.id]
+  );
+
+  const festivalExpenses = useMemo(
+    () => state.expenses.filter((x) => x.festivalId === activeFestival.id),
+    [state.expenses, activeFestival.id]
+  );
+
+  const totalSpent = useMemo(
+    () => festivalExpenses.reduce((sum, item) => sum + item.amount, 0),
+    [festivalExpenses]
+  );
+
+  const completedTasksCount = useMemo(
+    () => festivalTasks.filter((t) => t.done).length,
+    [festivalTasks]
+  );
+
+  const pendingTasksCount = festivalTasks.length - completedTasksCount;
+
+  const colors = useMemo(
+    () => getThemeColors(state.themeMode),
+    [state.themeMode]
+  );
+
+  const toggleTheme = useCallback(() => {
+    dispatch({
+      type: 'SET_THEME',
+      payload: state.themeMode === 'dark' ? 'light' : 'dark',
+    });
+  }, [state.themeMode]);
+
+  const resetDemoData = useCallback(() => {
+    dispatch({ type: 'RESET_DEMO' });
+  }, []);
+
+  const setActiveFestival = useCallback((id: string) => {
+    dispatch({ type: 'SET_ACTIVE_FESTIVAL', payload: id });
+  }, []);
+
+  const addFestival = useCallback((festival: Omit<Festival, 'id'>) => {
+    dispatch({ type: 'ADD_FESTIVAL', payload: festival });
+  }, []);
+
+  const updateFestival = useCallback((festival: Festival) => {
+    dispatch({ type: 'UPDATE_FESTIVAL', payload: festival });
+  }, []);
+
+  const deleteFestival = useCallback((id: string) => {
+    dispatch({ type: 'DELETE_FESTIVAL', payload: id });
+  }, []);
+
+  const addEvent = useCallback((event: Omit<FestEvent, 'id' | 'festivalId'>) => {
+    dispatch({ type: 'ADD_EVENT', payload: event });
+  }, []);
+
+  const updateEvent = useCallback((event: FestEvent) => {
+    dispatch({ type: 'UPDATE_EVENT', payload: event });
+  }, []);
+
+  const toggleEventSaved = useCallback((id: string) => {
+    dispatch({ type: 'TOGGLE_EVENT_SAVED', payload: id });
+  }, []);
+
+  const deleteEvent = useCallback((id: string) => {
+    dispatch({ type: 'DELETE_EVENT', payload: id });
+  }, []);
+
+  const addTask = useCallback((task: Omit<FestTask, 'id' | 'festivalId'>) => {
+    dispatch({ type: 'ADD_TASK', payload: task });
+  }, []);
+
+  const updateTask = useCallback((task: FestTask) => {
+    dispatch({ type: 'UPDATE_TASK', payload: task });
+  }, []);
+
+  const toggleTaskDone = useCallback((id: string) => {
+    dispatch({ type: 'TOGGLE_TASK_DONE', payload: id });
+  }, []);
+
+  const deleteTask = useCallback((id: string) => {
+    dispatch({ type: 'DELETE_TASK', payload: id });
+  }, []);
+
+  const addExpense = useCallback(
+    (expense: Omit<Expense, 'id' | 'festivalId'>) => {
+      dispatch({ type: 'ADD_EXPENSE', payload: expense });
+    },
+    []
+  );
+
+  const updateExpense = useCallback((expense: Expense) => {
+    dispatch({ type: 'UPDATE_EXPENSE', payload: expense });
+  }, []);
+
+  const deleteExpense = useCallback((id: string) => {
+    dispatch({ type: 'DELETE_EXPENSE', payload: id });
+  }, []);
+
+  const value = useMemo<PlanivaContextValue>(
+    () => ({
+      state,
+      colors,
+      activeFestival,
+      festivalEvents,
+      festivalTasks,
+      festivalExpenses,
+      totalSpent,
+      completedTasksCount,
+      pendingTasksCount,
+      toggleTheme,
+      resetDemoData,
+      setActiveFestival,
+      addFestival,
+      updateFestival,
+      deleteFestival,
+      addEvent,
+      updateEvent,
+      toggleEventSaved,
+      deleteEvent,
+      addTask,
+      updateTask,
+      toggleTaskDone,
+      deleteTask,
+      addExpense,
+      updateExpense,
+      deleteExpense,
+    }),
+    [
+      state,
+      colors,
+      activeFestival,
+      festivalEvents,
+      festivalTasks,
+      festivalExpenses,
+      totalSpent,
+      completedTasksCount,
+      pendingTasksCount,
+      toggleTheme,
+      resetDemoData,
+      setActiveFestival,
+      addFestival,
+      updateFestival,
+      deleteFestival,
+      addEvent,
+      updateEvent,
+      toggleEventSaved,
+      deleteEvent,
+      addTask,
+      updateTask,
+      toggleTaskDone,
+      deleteTask,
+      addExpense,
+      updateExpense,
+      deleteExpense,
+    ]
+  );
+
+  return (
+    <PlanivaContext.Provider value={value}>{children}</PlanivaContext.Provider>
+  );
+};
+
+export function usePlaniva(): PlanivaContextValue {
+  const ctx = useContext(PlanivaContext);
+  if (!ctx) {
+    throw new Error('usePlaniva must be used inside PlanivaProvider');
+  }
+  return ctx;
+}

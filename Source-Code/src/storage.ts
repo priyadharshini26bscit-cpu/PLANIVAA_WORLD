@@ -1,0 +1,43 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { PlanivaState } from './types';
+
+const STORAGE_KEY = 'planiva_state_v1';
+
+export async function loadPlanivaState(): Promise<PlanivaState | null> {
+  try {
+    const raw = await AsyncStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PlanivaState>;
+    if (
+      !parsed ||
+      !Array.isArray(parsed.festivals) ||
+      parsed.festivals.length === 0
+    ) {
+      return null;
+    }
+    return {
+      hydrated: true,
+      themeMode: parsed.themeMode === 'dark' ? 'dark' : 'light',
+      activeFestivalId:
+        typeof parsed.activeFestivalId === 'string' &&
+        parsed.festivals.some((f) => f.id === parsed.activeFestivalId)
+          ? parsed.activeFestivalId
+          : parsed.festivals[0].id,
+      festivals: parsed.festivals,
+      events: Array.isArray(parsed.events) ? parsed.events : [],
+      tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+      expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function savePlanivaState(state: PlanivaState): Promise<void> {
+  try {
+    const { hydrated: _hydrated, ...persistable } = state;
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(persistable));
+  } catch {
+    // Ignore persistence failures gracefully so UI stays responsive.
+  }
+}

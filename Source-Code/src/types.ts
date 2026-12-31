@@ -1,0 +1,107 @@
+export type TabKey = 'home' | 'schedule' | 'tasks' | 'budget';
+
+export type ThemeMode = 'light' | 'dark';
+
+export type EventCategory =
+  | 'Music'
+  | 'Cultural'
+  | 'Tech'
+  | 'Sports'
+  | 'Food'
+  | 'Workshop';
+
+export type TaskPriority = 'High' | 'Medium' | 'Low';
+
+export type ExpenseCategory =
+  | 'Stage'
+  | 'Decor'
+  | 'Food'
+  | 'Prizes'
+  | 'Promo'
+  | 'Misc';
+
+export interface Festival {
+  id: string;
+  name: string;
+  campus: string;
+  tagline: string;
+  date: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  budgetLimit: number;
+  currency: string;
+  teamSize: number;
+  accentColor: string;
+}
+
+export interface FestEvent {
+  id: string;
+  festivalId: string;
+  title: string;
+  day: string; // e.g. "Day 1" or "Day 2"
+  time: string; // e.g. "10:00 AM"
+  venue: string;
+  category: EventCategory;
+  notes: string;
+  saved: boolean;
+}
+
+export interface FestTask {
+  id: string;
+  festivalId: string;
+  title: string;
+  assignee: string;
+  dueLabel: string;
+  priority: TaskPriority;
+  done: boolean;
+}
+
+export interface Expense {
+  id: string;
+  festivalId: string;
+  title: string;
+  category: ExpenseCategory;
+  amount: number;
+  paidBy: string;
+  dateLabel: string;
+}
+
+export interface PlanivaState {
+  hydrated: boolean;
+  themeMode: ThemeMode;
+  activeFestivalId: string;
+  festivals: Festival[];
+  events: FestEvent[];
+  tasks: FestTask[];
+  expenses: Expense[];
+}
+
+export const EVENT_CATEGORIES: EventCategory[] = [
+  'Music',
+  'Cultural',
+  'Tech',
+  'Sports',
+  'Food',
+  'Workshop',
+];
+
+export const TASK_PRIORITIES: TaskPriority[] = ['High', 'Medium', 'Low'];
+
+export const EXPENSE_CATEGORIES: ExpenseCategory[] = [
+  'Stage',
+  'Decor',
+  'Food',
+  'Prizes',
+  'Promo',
+  'Misc',
+];
+
+export const CURRENCY_OPTIONS = ['₹', '$', '€', '£'];
+
+export const ACCENT_OPTIONS = [
+  '#FF6B4A',
+  '#7C3AED',
+  '#0EA5E9',
+  '#10B981',
+  '#EC4899',
+  '#F59E0B',
+];

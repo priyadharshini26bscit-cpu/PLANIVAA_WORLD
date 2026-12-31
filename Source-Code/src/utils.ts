@@ -1,0 +1,74 @@
+export function createId(prefix: string): string {
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export function formatCurrency(amount: number, symbol: string): string {
+  const safeAmount = Number.isFinite(amount) ? amount : 0;
+  try {
+    return `${symbol}${safeAmount.toLocaleString('en-IN', {
+      maximumFractionDigits: 0,
+    })}`;
+  } catch {
+    return `${symbol}${Math.round(safeAmount)}`;
+  }
+}
+
+export function getDaysUntil(dateStr: string): number {
+  const parsed = parseISODate(dateStr);
+  if (!parsed) return 0;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffMs = parsed.getTime() - today.getTime();
+  return Math.round(diffMs / (1000 * 60 * 60 * 24));
+}
+
+export function formatShortDate(dateStr: string): string {
+  const parsed = parseISODate(dateStr);
+  if (!parsed) return dateStr;
+  return parsed.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
+export function formatCountdownLabel(dateStr: string): {
+  value: string;
+  caption: string;
+} {
+  const days = getDaysUntil(dateStr);
+  if (days > 1) return { value: `${days}`, caption: 'days to go' };
+  if (days === 1) return { value: '1', caption: 'day to go' };
+  if (days === 0) return { value: 'TODAY', caption: 'fest is live!' };
+  return { value: `${Math.abs(days)}d`, caption: 'ago' };
+}
+
+export function addDaysToISO(daysFromNow: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + daysFromNow);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function isValidISODate(dateStr: string): boolean {
+  return parseISODate(dateStr) !== null;
+}
+
+function parseISODate(dateStr: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const date = new Date(year, month, day);
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+  return date;
+}
