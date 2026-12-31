@@ -17,6 +17,7 @@ import { SearchBar } from '../components/SearchBar';
 import { UpcomingActivitiesCard } from '../components/UpcomingActivitiesCard';
 import { getFestivalCoverImage } from '../festivalImages';
 import { getFestivalGuide } from '../festivalInfoData';
+import { buildSmartAlerts } from '../notifications';
 import { usePlaniva } from '../store';
 import {
   EVENT_CATEGORY_META,
@@ -53,6 +54,7 @@ interface HomeScreenProps {
   onOpenFestivalDetails: (festival: Festival) => void;
   onOpenActivities: () => void;
   onOpenFavorites: () => void;
+  onOpenNotifications: () => void;
   onNotify: (message: string) => void;
 }
 
@@ -70,6 +72,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenFestivalDetails,
   onOpenActivities,
   onOpenFavorites,
+  onOpenNotifications,
   onNotify,
 }) => {
   const {
@@ -124,6 +127,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const activeGuide = useMemo(
     () => getFestivalGuide(activeFestival),
     [activeFestival]
+  );
+  const urgentAlerts = useMemo(
+    () => buildSmartAlerts(state).filter((a) => !a.read),
+    [state]
   );
   const activeCatMeta = FESTIVAL_CATEGORY_META[activeFestival.category];
   const activeCatBg =
@@ -212,6 +219,49 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </View>
         </View>
       </View>
+
+      {/* Upcoming Task & Deadline Reminder Banner */}
+      {urgentAlerts.length > 0 && (
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={onOpenNotifications}
+          style={[
+            styles.reminderBanner,
+            {
+              backgroundColor: colors.warningSoft,
+              borderColor: colors.warning,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.reminderIcon,
+              { backgroundColor: colors.warning },
+            ]}
+          >
+            <Ionicons name="notifications" size={16} color="#FFFFFF" />
+          </View>
+          <View style={styles.reminderBody}>
+            <Text style={[styles.reminderTitle, { color: colors.text }]}>
+              {urgentAlerts.length}{' '}
+              {urgentAlerts.length === 1
+                ? 'upcoming reminder'
+                : 'upcoming reminders'}
+            </Text>
+            <Text
+              style={[styles.reminderSub, { color: colors.textMuted }]}
+              numberOfLines={1}
+            >
+              Next: {urgentAlerts[0].title}
+            </Text>
+          </View>
+          <Ionicons
+            name="chevron-forward"
+            size={18}
+            color={colors.warning}
+          />
+        </TouchableOpacity>
+      )}
 
       {/* Festival Search Bar */}
       <View style={styles.searchSection}>
@@ -1359,6 +1409,33 @@ const styles = StyleSheet.create({
   },
   searchSection: {
     gap: 6,
+  },
+  reminderBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 12,
+    gap: 11,
+  },
+  reminderIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reminderBody: {
+    flex: 1,
+    gap: 1,
+  },
+  reminderTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  reminderSub: {
+    fontSize: 11,
+    fontWeight: '600',
   },
   searchMetaRow: {
     flexDirection: 'row',

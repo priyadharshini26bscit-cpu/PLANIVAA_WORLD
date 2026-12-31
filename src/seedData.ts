@@ -514,5 +514,24 @@ export function buildSeedState(): PlanivaState {
         status: 'Not Started',
       },
     ],
+    reminders: [
+      {
+        id: 'rem_1',
+        title: 'Follow up with AV vendor for mic check slot',
+        type: 'Task',
+        date: addDaysToISO(1),
+        timeLabel: '10:00 AM',
+        done: false,
+      },
+      {
+        id: 'rem_2',
+        title: 'Host student volunteer kickoff huddle',
+        type: 'Activity',
+        date: addDaysToISO(3),
+        timeLabel: '04:30 PM',
+        done: false,
+      },
+    ],
+    readAlertIds: [],
   };
 }

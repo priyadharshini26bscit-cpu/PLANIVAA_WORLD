@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -24,8 +24,10 @@ import { FavoritesModal } from './src/components/FavoritesModal';
 import { FestivalInfoModal } from './src/components/FestivalInfoModal';
 import { FestivalModal } from './src/components/FestivalModal';
 import { MilestoneModal } from './src/components/MilestoneModal';
+import { NotificationsModal } from './src/components/NotificationsModal';
 import { PlanivaLogo } from './src/components/PlanivaLogo';
 import { ProgressReportModal } from './src/components/ProgressReportModal';
+import { buildSmartAlerts } from './src/notifications';
 import { TaskModal } from './src/components/TaskModal';
 import { AuthScreen } from './src/screens/AuthScreen';
 import { BudgetScreen } from './src/screens/BudgetScreen';
@@ -68,6 +70,7 @@ function PlanivaShell() {
   const [reportScopeId, setReportScopeId] = useState<string | 'all'>('all');
   const [activitiesOpen, setActivitiesOpen] = useState(false);
   const [favoritesOpen, setFavoritesOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [festModalOpen, setFestModalOpen] = useState(false);
   const [festModalMode, setFestModalMode] = useState<'list' | 'create' | 'edit'>(
     'list'
@@ -192,6 +195,11 @@ function PlanivaShell() {
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
   }, []);
+
+  const unreadAlertsCount = useMemo(
+    () => buildSmartAlerts(state).filter((a) => !a.read).length,
+    [state]
+  );
 
   const openFestivalModal = (
     mode: 'list' | 'create' | 'edit' = 'list',
@@ -392,31 +400,31 @@ function PlanivaShell() {
 
           <View style={styles.headerActions}>
             <TouchableOpacity
-              onPress={() => openFestivalModal('list')}
+              onPress={() => setNotificationsOpen(true)}
               activeOpacity={0.8}
               style={[
-                styles.festChip,
+                styles.iconBtn,
                 {
                   backgroundColor: colors.surface,
                   borderColor: colors.border,
                 },
               ]}
-              accessibilityLabel="Switch or manage festivals"
+              accessibilityLabel="Open reminders and notifications"
             >
-              <View
-                style={[styles.festDot, { backgroundColor: accent }]}
-              />
-              <Text
-                style={[styles.festChipText, { color: colors.text }]}
-                numberOfLines={1}
-              >
-                {activeFestival.name}
-              </Text>
               <Ionicons
-                name="chevron-down"
-                size={14}
-                color={colors.textSoft}
+                name="notifications-outline"
+                size={18}
+                color={unreadAlertsCount > 0 ? accent : colors.text}
               />
+              {unreadAlertsCount > 0 && (
+                <View
+                  style={[styles.notifBadge, { backgroundColor: colors.danger }]}
+                >
+                  <Text style={styles.notifBadgeText}>
+                    {unreadAlertsCount > 9 ? '9+' : unreadAlertsCount}
+                  </Text>
+                </View>
+              )}
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -507,6 +515,7 @@ function PlanivaShell() {
               onOpenFestivalDetails={openFestivalDetails}
               onOpenActivities={() => setActivitiesOpen(true)}
               onOpenFavorites={() => setFavoritesOpen(true)}
+              onOpenNotifications={() => setNotificationsOpen(true)}
               onNotify={showToast}
             />
           )}
@@ -612,6 +621,12 @@ function PlanivaShell() {
         onOpenFestivalDetails={openFestivalDetails}
         onNotify={showToast}
         onClose={() => setFavoritesOpen(false)}
+      />
+      <NotificationsModal
+        visible={notificationsOpen}
+        onEditTask={openEditTask}
+        onNotify={showToast}
+        onClose={() => setNotificationsOpen(false)}
       />
       <ConfirmDialog
         visible={Boolean(deleteTargetFestival)}
@@ -725,6 +740,23 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    position: 'relative',
+  },
+  notifBadge: {
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    paddingHorizontal: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notifBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '800',
   },
   avatarBtn: {
     width: 36,

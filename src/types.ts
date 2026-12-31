@@ -33,6 +33,8 @@ export type ExpenseCategory =
 
 export type MilestoneStatus = 'Not Started' | 'In Progress' | 'Completed';
 
+export type ReminderType = 'Task' | 'Activity' | 'Festival';
+
 export interface Festival {
   id: string;
   name: string;
@@ -92,6 +94,15 @@ export interface Milestone {
   status: MilestoneStatus;
 }
 
+export interface CustomReminder {
+  id: string;
+  title: string;
+  type: ReminderType;
+  date: string; // YYYY-MM-DD
+  timeLabel: string; // e.g. "09:00 AM"
+  done: boolean;
+}
+
 export interface PlanivaState {
   hydrated: boolean;
   themeMode: ThemeMode;
@@ -101,6 +112,8 @@ export interface PlanivaState {
   tasks: FestTask[];
   expenses: Expense[];
   milestones: Milestone[];
+  reminders: CustomReminder[];
+  readAlertIds: string[];
 }
 
 export const FESTIVAL_CATEGORIES: FestivalCategory[] = [

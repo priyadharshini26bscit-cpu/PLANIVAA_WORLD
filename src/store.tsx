@@ -10,6 +10,7 @@ import { buildSeedState } from './seedData';
 import { loadPlanivaState, savePlanivaState } from './storage';
 import { getThemeColors, ThemeColors } from './theme';
 import {
+  CustomReminder,
   Expense,
   Festival,
   FestEvent,
@@ -54,7 +55,11 @@ type Action =
     }
   | { type: 'UPDATE_MILESTONE'; payload: Milestone }
   | { type: 'CYCLE_MILESTONE_STATUS'; payload: string }
-  | { type: 'DELETE_MILESTONE'; payload: string };
+  | { type: 'DELETE_MILESTONE'; payload: string }
+  | { type: 'ADD_REMINDER'; payload: Omit<CustomReminder, 'id'> }
+  | { type: 'TOGGLE_REMINDER_DONE'; payload: string }
+  | { type: 'DELETE_REMINDER'; payload: string }
+  | { type: 'MARK_ALERTS_READ'; payload: string[] };
 
 const initialSeed = buildSeedState();
 const initialState: PlanivaState = {
@@ -256,6 +261,32 @@ function reducer(state: PlanivaState, action: Action): PlanivaState {
         milestones: state.milestones.filter((m) => m.id !== action.payload),
       };
 
+    case 'ADD_REMINDER': {
+      const next: CustomReminder = { ...action.payload, id: createId('rem') };
+      return { ...state, reminders: [next, ...state.reminders] };
+    }
+
+    case 'TOGGLE_REMINDER_DONE':
+      return {
+        ...state,
+        reminders: state.reminders.map((r) =>
+          r.id === action.payload ? { ...r, done: !r.done } : r
+        ),
+      };
+
+    case 'DELETE_REMINDER':
+      return {
+        ...state,
+        reminders: state.reminders.filter((r) => r.id !== action.payload),
+      };
+
+    case 'MARK_ALERTS_READ': {
+      const merged = Array.from(
+        new Set([...state.readAlertIds, ...action.payload])
+      );
+      return { ...state, readAlertIds: merged };
+    }
+
     default:
       return state;
   }
@@ -302,6 +333,10 @@ interface PlanivaContextValue {
   updateMilestone: (milestone: Milestone) => void;
   cycleMilestoneStatus: (id: string) => void;
   deleteMilestone: (id: string) => void;
+  addReminder: (reminder: Omit<CustomReminder, 'id'>) => void;
+  toggleReminderDone: (id: string) => void;
+  deleteReminder: (id: string) => void;
+  markAlertsRead: (ids: string[]) => void;
 }
 
 const PlanivaContext = createContext<PlanivaContextValue | null>(null);
@@ -484,6 +519,22 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
     dispatch({ type: 'DELETE_MILESTONE', payload: id });
   }, []);
 
+  const addReminder = useCallback((reminder: Omit<CustomReminder, 'id'>) => {
+    dispatch({ type: 'ADD_REMINDER', payload: reminder });
+  }, []);
+
+  const toggleReminderDone = useCallback((id: string) => {
+    dispatch({ type: 'TOGGLE_REMINDER_DONE', payload: id });
+  }, []);
+
+  const deleteReminder = useCallback((id: string) => {
+    dispatch({ type: 'DELETE_REMINDER', payload: id });
+  }, []);
+
+  const markAlertsRead = useCallback((ids: string[]) => {
+    dispatch({ type: 'MARK_ALERTS_READ', payload: ids });
+  }, []);
+
   const value = useMemo<PlanivaContextValue>(
     () => ({
       state,
@@ -519,6 +570,10 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
       updateMilestone,
       cycleMilestoneStatus,
       deleteMilestone,
+      addReminder,
+      toggleReminderDone,
+      deleteReminder,
+      markAlertsRead,
     }),
     [
       state,
@@ -554,6 +609,10 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
       updateMilestone,
       cycleMilestoneStatus,
       deleteMilestone,
+      addReminder,
+      toggleReminderDone,
+      deleteReminder,
+      markAlertsRead,
     ]
   );
 
