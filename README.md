@@ -4,6 +4,7 @@ A simple, offline-first mobile app built with **React Native**, **Expo**, and **
 
 ## Features
 
+- **Festival Search:** Instant live search by **festival name**, **category** (*Cultural*, *Traditional*, *Native*, etc.), campus, or tagline across **Home**, **Dashboard**, and the **Festival Switcher** modal.
 - **Festival Categories:** Organize campus fests and events across **Cultural**, **Traditional**, **Native**, **Music**, **Tech**, **Sports**, **Food**, and **Workshop**, with preloaded sample fests (*Aurora Fest*, *Harvest Utsav*, *Native Roots Day*, and *TechSprint Day*) and category filters on Home, Dashboard, and Schedule.
 - **Festival Information & Heritage Guide:** View curated **History & Origins**, **Importance & Meaning**, **Key Traditions**, **Celebration Details** (timing, attire & decor, signature foods, activities), and fun facts for every festival category—right on Home and in the full interactive Guide modal from Home and Dashboard.
 - **Multiple Festivals:** Switch between sample campus festivals or create, customize, and delete your own with custom categories, dates, budgets, team size, currency, and accent colors.

@@ -19,6 +19,7 @@ import {
 import { addDaysToISO, formatShortDate, isValidISODate } from '../utils';
 import { ConfirmDeleteButton } from './ConfirmDeleteButton';
 import { ModalSheet } from './ModalSheet';
+import { SearchBar } from './SearchBar';
 
 interface FestivalModalProps {
   visible: boolean;
@@ -43,6 +44,7 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
   } = usePlaniva();
 
   const [mode, setMode] = useState<ModalMode>('list');
+  const [searchQuery, setSearchQuery] = useState('');
   const [name, setName] = useState('');
   const [category, setCategory] = useState<FestivalCategory>('Cultural');
   const [campus, setCampus] = useState('');
@@ -58,6 +60,7 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
   useEffect(() => {
     if (visible) {
       setMode('list');
+      setSearchQuery('');
       setError('');
       setResetArmed(false);
     }
@@ -158,8 +161,21 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
     <ModalSheet visible={visible} title={title} subtitle={subtitle} onClose={onClose}>
       {mode === 'list' ? (
         <>
+          <SearchBar
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Search by name or category..."
+          />
           <View style={styles.listWrap}>
-            {state.festivals.map((fest) => {
+            {state.festivals
+              .filter((fest) => {
+                const q = searchQuery.trim().toLowerCase();
+                if (!q) return true;
+                return `${fest.name} ${fest.category} ${fest.campus}`
+                  .toLowerCase()
+                  .includes(q);
+              })
+              .map((fest) => {
               const isActive = fest.id === activeFestival.id;
               return (
                 <TouchableOpacity

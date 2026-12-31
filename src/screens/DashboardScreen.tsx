@@ -11,6 +11,7 @@ import { useAuth } from '../auth/AuthContext';
 import { EmptyState } from '../components/EmptyState';
 import { FilterChips } from '../components/FilterChips';
 import { ProgressBar } from '../components/ProgressBar';
+import { SearchBar } from '../components/SearchBar';
 import { usePlaniva } from '../store';
 import { FESTIVAL_CATEGORY_META, PRIORITY_META } from '../theme';
 import {
@@ -62,14 +63,24 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
 
   const [scope, setScope] = useState<ScopeMode>('all');
   const [taskFilter, setTaskFilter] = useState<TaskStatusFilter>('All');
+  const [festSearch, setFestSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<
     'All' | FestivalCategory
   >('All');
 
   const filteredPlans = useMemo(() => {
-    if (categoryFilter === 'All') return state.festivals;
-    return state.festivals.filter((f) => f.category === categoryFilter);
-  }, [state.festivals, categoryFilter]);
+    const q = festSearch.trim().toLowerCase();
+    return state.festivals.filter((f) => {
+      if (categoryFilter !== 'All' && f.category !== categoryFilter) {
+        return false;
+      }
+      if (q) {
+        const hay = `${f.name} ${f.category} ${f.campus} ${f.tagline}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [state.festivals, categoryFilter, festSearch]);
 
   const scopedTasks = useMemo(
     () =>
@@ -345,6 +356,12 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
         </TouchableOpacity>
       </View>
 
+      <SearchBar
+        value={festSearch}
+        onChangeText={setFestSearch}
+        placeholder="Search plans by name or category..."
+      />
+
       <FilterChips
         options={['All', ...FESTIVAL_CATEGORIES] as const}
         selected={categoryFilter}
@@ -354,11 +371,22 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
       <View style={styles.listGap}>
         {filteredPlans.length === 0 ? (
           <EmptyState
-            icon="color-palette-outline"
-            title={`No ${categoryFilter} festivals yet`}
-            subtitle={`Create a ${categoryFilter.toLowerCase()} festival to track its schedule, tasks, and budget.`}
-            actionLabel="New Festival"
-            onAction={onOpenFestivals}
+            icon="search-outline"
+            title={
+              festSearch.trim()
+                ? `No plans match "${festSearch.trim()}"`
+                : `No ${categoryFilter} festivals yet`
+            }
+            subtitle="Try searching by festival name or category (Cultural, Traditional, Native, Music, Tech, Sports, Food)."
+            actionLabel={festSearch.trim() ? 'Clear Search' : 'New Festival'}
+            onAction={() => {
+              if (festSearch.trim()) {
+                setFestSearch('');
+                setCategoryFilter('All');
+              } else {
+                onOpenFestivals();
+              }
+            }}
           />
         ) : (
           filteredPlans.map((fest) => {

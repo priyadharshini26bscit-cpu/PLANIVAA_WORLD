@@ -12,6 +12,7 @@ import { EmptyState } from '../components/EmptyState';
 import { FilterChips } from '../components/FilterChips';
 import { PlanivaLogo } from '../components/PlanivaLogo';
 import { ProgressBar } from '../components/ProgressBar';
+import { SearchBar } from '../components/SearchBar';
 import { getFestivalGuide } from '../festivalInfoData';
 import { usePlaniva } from '../store';
 import {
@@ -71,6 +72,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const firstName = user?.name.trim().split(/\s+/)[0] ?? '';
 
   const [eventFilter, setEventFilter] = useState<string>('All');
+  const [festQuery, setFestQuery] = useState('');
   const [festCategoryFilter, setFestCategoryFilter] = useState<
     'All' | FestivalCategory
   >('All');
@@ -87,9 +89,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const totalUpcomingAcrossAll = state.events.length;
 
   const filteredFestivals = useMemo(() => {
-    if (festCategoryFilter === 'All') return state.festivals;
-    return state.festivals.filter((f) => f.category === festCategoryFilter);
-  }, [state.festivals, festCategoryFilter]);
+    const q = festQuery.trim().toLowerCase();
+    return state.festivals.filter((f) => {
+      if (festCategoryFilter !== 'All' && f.category !== festCategoryFilter) {
+        return false;
+      }
+      if (q) {
+        const hay = `${f.name} ${f.category} ${f.campus} ${f.tagline}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [state.festivals, festCategoryFilter, festQuery]);
 
   const activeGuide = useMemo(
     () => getFestivalGuide(activeFestival),
@@ -177,6 +188,32 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </Text>
           </View>
         </View>
+      </View>
+
+      {/* Festival Search Bar */}
+      <View style={styles.searchSection}>
+        <SearchBar
+          value={festQuery}
+          onChangeText={setFestQuery}
+          placeholder="Search festivals by name or category..."
+        />
+        {(festQuery.trim().length > 0 || festCategoryFilter !== 'All') && (
+          <View style={styles.searchMetaRow}>
+            <Text style={[styles.searchMetaText, { color: colors.textMuted }]}>
+              {filteredFestivals.length}{' '}
+              {filteredFestivals.length === 1 ? 'festival' : 'festivals'} found
+              {festCategoryFilter !== 'All' ? ` in ${festCategoryFilter}` : ''}
+            </Text>
+            <TouchableOpacity
+              onPress={() => {
+                setFestQuery('');
+                setFestCategoryFilter('All');
+              }}
+            >
+              <Text style={[styles.clearLink, { color: accent }]}>Reset</Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </View>
 
       {/* Festival Categories Explorer */}
@@ -281,11 +318,59 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </TouchableOpacity>
       </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.festCarousel}
-      >
+      {filteredFestivals.length === 0 ? (
+        <View
+          style={[
+            styles.noFestBox,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <Ionicons name="search-outline" size={26} color={colors.textSoft} />
+          <Text style={[styles.noFestTitle, { color: colors.text }]}>
+            No matching festivals
+          </Text>
+          <Text style={[styles.noFestSub, { color: colors.textMuted }]}>
+            Try searching a different name or tap a quick category below:
+          </Text>
+          <View style={styles.quickSugRow}>
+            {(['Cultural', 'Traditional', 'Native'] as FestivalCategory[]).map(
+              (sug) => (
+                <TouchableOpacity
+                  key={sug}
+                  onPress={() => {
+                    setFestQuery('');
+                    setFestCategoryFilter(sug);
+                  }}
+                  style={[
+                    styles.quickSugPill,
+                    {
+                      backgroundColor:
+                        state.themeMode === 'dark'
+                          ? FESTIVAL_CATEGORY_META[sug].bgDark
+                          : FESTIVAL_CATEGORY_META[sug].bgLight,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      fontWeight: '700',
+                      color: FESTIVAL_CATEGORY_META[sug].color,
+                    }}
+                  >
+                    {sug}
+                  </Text>
+                </TouchableOpacity>
+              )
+            )}
+          </View>
+        </View>
+      ) : (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.festCarousel}
+        >
         {filteredFestivals.map((fest) => {
           const isActive = fest.id === activeFestival.id;
           const festCountdown = formatCountdownLabel(fest.date);
@@ -433,6 +518,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </Text>
         </TouchableOpacity>
       </ScrollView>
+      )}
 
       {/* Active Festival Quick Actions */}
       <View style={styles.quickRow}>
@@ -1052,6 +1138,50 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     paddingBottom: 2,
+  },
+  searchSection: {
+    gap: 6,
+  },
+  searchMetaRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+  },
+  searchMetaText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  clearLink: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  noFestBox: {
+    borderWidth: 1,
+    borderRadius: 20,
+    paddingVertical: 22,
+    paddingHorizontal: 18,
+    alignItems: 'center',
+    gap: 6,
+  },
+  noFestTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  noFestSub: {
+    fontSize: 12,
+    textAlign: 'center',
+    lineHeight: 17,
+  },
+  quickSugRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 6,
+  },
+  quickSugPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
   },
   catCarousel: {
     gap: 10,
