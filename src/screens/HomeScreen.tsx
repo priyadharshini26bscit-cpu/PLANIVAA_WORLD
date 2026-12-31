@@ -14,6 +14,7 @@ import { FilterChips } from '../components/FilterChips';
 import { PlanivaLogo } from '../components/PlanivaLogo';
 import { ProgressBar } from '../components/ProgressBar';
 import { SearchBar } from '../components/SearchBar';
+import { UpcomingActivitiesCard } from '../components/UpcomingActivitiesCard';
 import { getFestivalCoverImage } from '../festivalImages';
 import { getFestivalGuide } from '../festivalInfoData';
 import { usePlaniva } from '../store';
@@ -839,6 +840,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </View>
         </View>
       </TouchableOpacity>
+
+      {/* Unified Upcoming Activities (Pending Tasks, Events & Milestones) */}
+      <UpcomingActivitiesCard
+        scope="active"
+        onEditEvent={onEditEvent}
+        onEditTask={onEditTask}
+        maxItems={6}
+      />
 
       {/* Upcoming Events Showcase */}
       <View style={styles.sectionHeader}>

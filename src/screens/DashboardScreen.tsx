@@ -13,6 +13,7 @@ import { EmptyState } from '../components/EmptyState';
 import { FilterChips } from '../components/FilterChips';
 import { ProgressBar } from '../components/ProgressBar';
 import { SearchBar } from '../components/SearchBar';
+import { UpcomingActivitiesCard } from '../components/UpcomingActivitiesCard';
 import { getFestivalCoverImage } from '../festivalImages';
 import { usePlaniva } from '../store';
 import {
@@ -23,6 +24,7 @@ import {
 import {
   FESTIVAL_CATEGORIES,
   Festival,
+  FestEvent,
   FestTask,
   FestivalCategory,
   Milestone,
@@ -43,6 +45,7 @@ interface DashboardScreenProps {
   onEditFestival: (festival: Festival) => void;
   onDeleteFestival: (festival: Festival) => void;
   onAddEvent: () => void;
+  onEditEvent: (event: FestEvent) => void;
   onAddTask: () => void;
   onEditTask: (task: FestTask) => void;
   onOpenFestivalInfo: (festival: Festival) => void;
@@ -60,6 +63,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   onEditFestival,
   onDeleteFestival,
   onAddEvent,
+  onEditEvent,
   onAddTask,
   onEditTask,
   onOpenFestivalInfo,
@@ -677,6 +681,15 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
           );
         }))}
       </View>
+
+      {/* Unified Upcoming Activities Feed */}
+      <UpcomingActivitiesCard
+        scope={scope}
+        onEditEvent={onEditEvent}
+        onEditTask={onEditTask}
+        onEditMilestone={onEditMilestone}
+        maxItems={10}
+      />
 
       {/* Festival Milestones Timeline */}
       <View style={styles.sectionHeader}>

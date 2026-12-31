@@ -405,6 +405,7 @@ function PlanivaShell() {
               onEditFestival={(fest) => openFestivalModal('edit', fest.id)}
               onDeleteFestival={requestDeleteFestival}
               onAddEvent={openAddEvent}
+              onEditEvent={openEditEvent}
               onAddTask={openAddTask}
               onEditTask={openEditTask}
               onOpenFestivalInfo={openFestivalInfo}
