@@ -19,6 +19,7 @@ import {
   addDaysToISO,
   compareTasksByDate,
   getDeadlineBadge,
+  getTaskStatusMeta,
 } from '../utils';
 
 interface TasksScreenProps {
@@ -57,6 +58,14 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
 
   const progress =
     festivalTasks.length > 0 ? completedTasksCount / festivalTasks.length : 0;
+
+  const pendingTasksCount = festivalTasks.length - completedTasksCount;
+  const overdueTasksCount = useMemo(
+    () =>
+      festivalTasks.filter((t) => getTaskStatusMeta(t).label === 'Overdue')
+        .length,
+    [festivalTasks]
+  );
 
   const filteredTasks = useMemo(() => {
     const priorityRank = { High: 0, Medium: 1, Low: 2 };
@@ -126,7 +135,7 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
         </TouchableOpacity>
       </View>
 
-      {/* Progress Card */}
+      {/* Progress & Task Tracking Summary Card */}
       <View
         style={[
           styles.progressCard,
@@ -135,10 +144,10 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
       >
         <View style={styles.progressTop}>
           <Text style={[styles.progressTitle, { color: colors.text }]}>
-            Fest Readiness
+            Task Tracking Overview
           </Text>
           <Text style={[styles.progressPct, { color: accent }]}>
-            {Math.round(progress * 100)}%
+            {Math.round(progress * 100)}% Complete
           </Text>
         </View>
         <ProgressBar
@@ -147,6 +156,73 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
           fillColor={progress === 1 ? colors.success : accent}
           height={10}
         />
+        <View style={styles.trackingGrid}>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => setStatusFilter('All')}
+            style={[
+              styles.trackBox,
+              {
+                backgroundColor:
+                  statusFilter === 'All' ? `${accent}16` : colors.surfaceAlt,
+                borderColor:
+                  statusFilter === 'All' ? accent : colors.border,
+              },
+            ]}
+          >
+            <Text style={[styles.trackNum, { color: colors.text }]}>
+              {festivalTasks.length}
+            </Text>
+            <Text style={[styles.trackLabel, { color: colors.textSoft }]}>
+              Total
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => setStatusFilter('Done')}
+            style={[
+              styles.trackBox,
+              {
+                backgroundColor:
+                  statusFilter === 'Done'
+                    ? colors.successSoft
+                    : colors.surfaceAlt,
+                borderColor:
+                  statusFilter === 'Done' ? colors.success : colors.border,
+              },
+            ]}
+          >
+            <Text style={[styles.trackNum, { color: colors.success }]}>
+              {completedTasksCount}
+            </Text>
+            <Text style={[styles.trackLabel, { color: colors.success }]}>
+              Completed
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => setStatusFilter('Pending')}
+            style={[
+              styles.trackBox,
+              {
+                backgroundColor:
+                  statusFilter === 'Pending'
+                    ? colors.warningSoft
+                    : colors.surfaceAlt,
+                borderColor:
+                  statusFilter === 'Pending' ? colors.warning : colors.border,
+              },
+            ]}
+          >
+            <Text style={[styles.trackNum, { color: colors.warning }]}>
+              {pendingTasksCount}
+            </Text>
+            <Text style={[styles.trackLabel, { color: colors.warning }]}>
+              Pending
+              {overdueTasksCount > 0 ? ` (${overdueTasksCount} late)` : ''}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Quick Add Card with Task Name + Optional Description */}
@@ -300,6 +376,19 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
             const pMeta = PRIORITY_META[task.priority];
             const pBg =
               state.themeMode === 'dark' ? pMeta.bgDark : pMeta.bgLight;
+            const statusMeta = getTaskStatusMeta(task);
+            const statusColor =
+              statusMeta.tone === 'success'
+                ? colors.success
+                : statusMeta.tone === 'danger'
+                ? colors.danger
+                : colors.warning;
+            const statusBg =
+              statusMeta.tone === 'success'
+                ? colors.successSoft
+                : statusMeta.tone === 'danger'
+                ? colors.dangerSoft
+                : colors.warningSoft;
             const deadline = getDeadlineBadge(
               task.dueDate,
               task.dueLabel,
@@ -398,6 +487,26 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
                   <View style={styles.metaRow}>
                     <View
                       style={[
+                        styles.statusBadge,
+                        { backgroundColor: statusBg },
+                      ]}
+                    >
+                      <Ionicons
+                        name={statusMeta.icon}
+                        size={11}
+                        color={statusColor}
+                      />
+                      <Text
+                        style={[
+                          styles.statusBadgeText,
+                          { color: statusColor },
+                        ]}
+                      >
+                        {statusMeta.label}
+                      </Text>
+                    </View>
+                    <View
+                      style={[
                         styles.deadlineBadge,
                         { backgroundColor: deadlineBg },
                       ]}
@@ -487,6 +596,41 @@ const styles = StyleSheet.create({
   },
   progressPct: {
     fontSize: 15,
+    fontWeight: '800',
+  },
+  trackingGrid: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 2,
+  },
+  trackBox: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 13,
+    paddingVertical: 10,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    gap: 2,
+  },
+  trackNum: {
+    fontSize: 19,
+    fontWeight: '900',
+  },
+  trackLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  statusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  statusBadgeText: {
+    fontSize: 10,
     fontWeight: '800',
   },
   quickCard: {

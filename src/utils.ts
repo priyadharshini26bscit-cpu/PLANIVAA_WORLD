@@ -138,6 +138,23 @@ export function compareTasksByDate(
   return 0;
 }
 
+export function getTaskStatusMeta(task: {
+  done: boolean;
+  dueDate?: string;
+}): {
+  label: 'Completed' | 'Overdue' | 'Pending';
+  tone: 'success' | 'danger' | 'warning';
+  icon: 'checkmark-circle' | 'alert-circle' | 'time';
+} {
+  if (task.done) {
+    return { label: 'Completed', tone: 'success', icon: 'checkmark-circle' };
+  }
+  if (task.dueDate && parseISODate(task.dueDate) && getDaysUntil(task.dueDate) < 0) {
+    return { label: 'Overdue', tone: 'danger', icon: 'alert-circle' };
+  }
+  return { label: 'Pending', tone: 'warning', icon: 'time' };
+}
+
 export function isValidISODate(dateStr: string): boolean {
   return parseISODate(dateStr) !== null;
 }

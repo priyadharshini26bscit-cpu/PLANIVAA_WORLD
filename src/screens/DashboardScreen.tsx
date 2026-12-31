@@ -37,6 +37,7 @@ import {
   formatCurrency,
   formatShortDate,
   getDeadlineBadge,
+  getTaskStatusMeta,
 } from '../utils';
 
 interface DashboardScreenProps {
@@ -953,9 +954,20 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
         <View style={styles.listGap}>
           {visibleTasks.map((task) => {
             const pMeta = PRIORITY_META[task.priority];
-            const pBg =
-              state.themeMode === 'dark' ? pMeta.bgDark : pMeta.bgLight;
             const festInfo = festivalMap.get(task.festivalId);
+            const tStatus = getTaskStatusMeta(task);
+            const tStatusColor =
+              tStatus.tone === 'success'
+                ? colors.success
+                : tStatus.tone === 'danger'
+                ? colors.danger
+                : colors.warning;
+            const tStatusBg =
+              tStatus.tone === 'success'
+                ? colors.successSoft
+                : tStatus.tone === 'danger'
+                ? colors.dangerSoft
+                : colors.warningSoft;
 
             return (
               <TouchableOpacity
@@ -1049,15 +1061,15 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                   </View>
                 </View>
 
-                <View style={[styles.priorityPill, { backgroundColor: pBg }]}>
+                <View style={[styles.priorityPill, { backgroundColor: tStatusBg }]}>
                   <Text
                     style={{
                       fontSize: 10,
-                      fontWeight: '700',
-                      color: pMeta.color,
+                      fontWeight: '800',
+                      color: tStatusColor,
                     }}
                   >
-                    {task.priority}
+                    {tStatus.label}
                   </Text>
                 </View>
                 <Ionicons
