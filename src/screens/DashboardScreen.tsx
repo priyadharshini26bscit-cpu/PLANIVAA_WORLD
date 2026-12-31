@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,6 +13,7 @@ import { EmptyState } from '../components/EmptyState';
 import { FilterChips } from '../components/FilterChips';
 import { ProgressBar } from '../components/ProgressBar';
 import { SearchBar } from '../components/SearchBar';
+import { getFestivalCoverImage } from '../festivalImages';
 import { usePlaniva } from '../store';
 import { FESTIVAL_CATEGORY_META, PRIORITY_META } from '../theme';
 import {
@@ -35,6 +37,7 @@ interface DashboardScreenProps {
   onAddTask: () => void;
   onEditTask: (task: FestTask) => void;
   onOpenFestivalInfo: (festival: Festival) => void;
+  onOpenFestivalDetails: (festival: Festival) => void;
 }
 
 type ScopeMode = 'all' | 'active';
@@ -47,6 +50,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   onAddTask,
   onEditTask,
   onOpenFestivalInfo,
+  onOpenFestivalDetails,
 }) => {
   const {
     state,
@@ -417,15 +421,16 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                 },
               ]}
             >
-              <View style={styles.planTop}>
-                <View
-                  style={[
-                    styles.planBadge,
-                    { backgroundColor: fest.accentColor },
-                  ]}
-                >
-                  <Ionicons name="sparkles" size={16} color="#FFFFFF" />
-                </View>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => onOpenFestivalDetails(fest)}
+                style={styles.planTop}
+              >
+                <Image
+                  source={getFestivalCoverImage(fest.category)}
+                  style={styles.planThumb}
+                  resizeMode="cover"
+                />
                 <View style={styles.planInfo}>
                   <View style={styles.planTitleRow}>
                     <Text
@@ -479,7 +484,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                     {countdown.value} {countdown.caption}
                   </Text>
                 </View>
-              </View>
+              </TouchableOpacity>
 
               {/* Tasks Progress */}
               <View style={styles.progressBlock}>
@@ -540,6 +545,22 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                   {fest.teamSize} members
                 </Text>
                 <View style={styles.planActions}>
+                  <TouchableOpacity
+                    onPress={() => onOpenFestivalDetails(fest)}
+                    style={[
+                      styles.planChipBtn,
+                      {
+                        backgroundColor: colors.surfaceAlt,
+                        borderColor: colors.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[styles.planChipText, { color: colors.text }]}
+                    >
+                      Details
+                    </Text>
+                  </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => onOpenFestivalInfo(fest)}
                     style={[
@@ -999,6 +1020,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
+  planThumb: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+  },
   planBadge: {
     width: 38,
     height: 38,
@@ -1068,6 +1094,7 @@ const styles = StyleSheet.create({
   },
   planFooter: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: 8,
@@ -1079,7 +1106,8 @@ const styles = StyleSheet.create({
   },
   planActions: {
     flexDirection: 'row',
-    gap: 7,
+    flexWrap: 'wrap',
+    gap: 6,
   },
   planChipBtn: {
     paddingHorizontal: 12,

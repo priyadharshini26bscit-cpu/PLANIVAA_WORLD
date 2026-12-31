@@ -18,6 +18,8 @@ export function buildSeedState(): PlanivaState {
         category: 'Cultural',
         campus: 'Main Quad & Auditorium',
         tagline: 'Annual Student Cultural & Music Fest',
+        description:
+          'Two unforgettable days of lantern walks, campus food alleys, live student bands, street basketball, and headline performances bringing every department together under the open-air amphitheatre.',
         date: addDaysToISO(14),
         endDate: addDaysToISO(15),
         budgetLimit: 25000,
@@ -31,6 +33,8 @@ export function buildSeedState(): PlanivaState {
         category: 'Traditional',
         campus: 'Heritage Courtyard',
         tagline: 'Pongal, Kolam Art & Classic Folk Games',
+        description:
+          'A joyful morning-to-afternoon traditional harvest celebration honoring gratitude, farmers, and regional heritage with sunrise rice-flour kolam contests, clay-pot sweet Pongal cooking, and classic attire parades.',
         date: addDaysToISO(20),
         endDate: addDaysToISO(20),
         budgetLimit: 18000,
@@ -44,6 +48,8 @@ export function buildSeedState(): PlanivaState {
         category: 'Native',
         campus: 'Banyan Grove Plaza',
         tagline: 'Indigenous Crafts, Drums & Storytelling',
+        description:
+          'An eco-conscious heritage gathering under the banyan shade celebrating indigenous percussion circles, handloom weaving, terracotta pottery, and ancestral storytelling led by local artisans and student collectives.',
         date: addDaysToISO(27),
         endDate: addDaysToISO(27),
         budgetLimit: 15000,
@@ -57,6 +63,8 @@ export function buildSeedState(): PlanivaState {
         category: 'Tech',
         campus: 'Innovation Block',
         tagline: 'Mini Hackathon & Maker Showcase',
+        description:
+          'A fast-paced campus builder sprint where student teams team up with mentors to design, prototype, and demo practical mobile and web solutions in a single energizing day.',
         date: addDaysToISO(32),
         endDate: addDaysToISO(32),
         budgetLimit: 12000,

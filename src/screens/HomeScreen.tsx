@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,6 +14,7 @@ import { FilterChips } from '../components/FilterChips';
 import { PlanivaLogo } from '../components/PlanivaLogo';
 import { ProgressBar } from '../components/ProgressBar';
 import { SearchBar } from '../components/SearchBar';
+import { getFestivalCoverImage } from '../festivalImages';
 import { getFestivalGuide } from '../festivalInfoData';
 import { usePlaniva } from '../store';
 import {
@@ -43,6 +45,7 @@ interface HomeScreenProps {
   onEditTask: (task: FestTask) => void;
   onOpenFestivals: () => void;
   onOpenFestivalInfo: (festival?: Festival) => void;
+  onOpenFestivalDetails: (festival: Festival) => void;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
@@ -54,6 +57,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onEditTask,
   onOpenFestivals,
   onOpenFestivalInfo,
+  onOpenFestivalDetails,
 }) => {
   const {
     state,
@@ -387,18 +391,30 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <TouchableOpacity
               key={fest.id}
               activeOpacity={0.88}
-              onPress={() => setActiveFestival(fest.id)}
+              onPress={() => {
+                setActiveFestival(fest.id);
+                onOpenFestivalDetails(fest);
+              }}
               style={[
                 styles.festCard,
                 {
                   backgroundColor: fest.accentColor,
                   borderColor: isActive ? '#FFFFFF' : 'transparent',
-                  opacity: isActive ? 1 : 0.88,
+                  opacity: isActive ? 1 : 0.94,
                 },
               ]}
             >
-              <View style={styles.festBubbleLg} />
-              <View style={styles.festBubbleSm} />
+              <Image
+                source={getFestivalCoverImage(fest.category)}
+                style={styles.festCoverBg}
+                resizeMode="cover"
+              />
+              <View
+                style={[
+                  styles.festCoverOverlay,
+                  { backgroundColor: `${fest.accentColor}B8` },
+                ]}
+              />
 
               <View style={styles.festTopRow}>
                 <View style={styles.countdownBadge}>
@@ -1239,6 +1255,22 @@ const styles = StyleSheet.create({
     position: 'relative',
     justifyContent: 'space-between',
     gap: 12,
+  },
+  festCoverBg: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+  },
+  festCoverOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   festBubbleLg: {
     position: 'absolute',

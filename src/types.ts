@@ -37,6 +37,7 @@ export interface Festival {
   category: FestivalCategory;
   campus: string;
   tagline: string;
+  description?: string;
   date: string; // YYYY-MM-DD
   endDate: string; // YYYY-MM-DD
   budgetLimit: number;

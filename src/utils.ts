@@ -32,6 +32,23 @@ export function formatShortDate(dateStr: string): string {
   });
 }
 
+export function formatDateRange(startStr: string, endStr: string): string {
+  const start = parseISODate(startStr);
+  const end = parseISODate(endStr);
+  if (!start) return startStr;
+  if (!end || startStr.trim() === endStr.trim()) {
+    return formatShortDate(startStr);
+  }
+  const sameMonthYear =
+    start.getFullYear() === end.getFullYear() &&
+    start.getMonth() === end.getMonth();
+  if (sameMonthYear) {
+    const month = start.toLocaleDateString('en-US', { month: 'short' });
+    return `${month} ${start.getDate()}–${end.getDate()}, ${start.getFullYear()}`;
+  }
+  return `${formatShortDate(startStr)} – ${formatShortDate(endStr)}`;
+}
+
 export function formatCountdownLabel(dateStr: string): {
   value: string;
   caption: string;

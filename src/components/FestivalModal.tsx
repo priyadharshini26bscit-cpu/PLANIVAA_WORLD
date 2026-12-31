@@ -49,7 +49,9 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
   const [category, setCategory] = useState<FestivalCategory>('Cultural');
   const [campus, setCampus] = useState('');
   const [tagline, setTagline] = useState('');
+  const [description, setDescription] = useState('');
   const [date, setDate] = useState(addDaysToISO(21));
+  const [endDate, setEndDate] = useState(addDaysToISO(21));
   const [budgetLimit, setBudgetLimit] = useState('15000');
   const [teamSize, setTeamSize] = useState('6');
   const [currency, setCurrency] = useState('₹');
@@ -77,7 +79,10 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
     setCategory('Cultural');
     setCampus('');
     setTagline('Student Festival');
-    setDate(addDaysToISO(21));
+    setDescription('');
+    const nextDate = addDaysToISO(21);
+    setDate(nextDate);
+    setEndDate(nextDate);
     setBudgetLimit('15000');
     setTeamSize('6');
     setCurrency(activeFestival.currency || '₹');
@@ -91,7 +96,9 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
     setCategory(fest.category);
     setCampus(fest.campus);
     setTagline(fest.tagline);
+    setDescription(fest.description ?? '');
     setDate(fest.date);
+    setEndDate(fest.endDate || fest.date);
     setBudgetLimit(String(fest.budgetLimit));
     setTeamSize(String(fest.teamSize));
     setCurrency(fest.currency);
@@ -113,13 +120,15 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
     const parsedBudget = Math.max(0, Number(budgetLimit) || 0);
     const parsedTeam = Math.max(1, Math.min(200, Math.round(Number(teamSize) || 1)));
 
+    const finalEndDate = isValidISODate(endDate) ? endDate.trim() : date.trim();
     const payload = {
       name: trimmedName,
       category,
       campus: campus.trim() || 'Campus Grounds',
       tagline: tagline.trim() || 'Student Festival',
+      description: description.trim() || undefined,
       date: date.trim(),
-      endDate: date.trim(),
+      endDate: finalEndDate,
       budgetLimit: parsedBudget,
       currency,
       teamSize: parsedTeam,
@@ -416,6 +425,28 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
             />
           </View>
 
+          <View style={styles.field}>
+            <Text style={[styles.label, { color: colors.textMuted }]}>
+              Description
+            </Text>
+            <TextInput
+              value={description}
+              onChangeText={setDescription}
+              placeholder="Describe what makes this festival special..."
+              placeholderTextColor={colors.textSoft}
+              multiline
+              style={[
+                styles.input,
+                styles.multiline,
+                {
+                  backgroundColor: colors.surfaceAlt,
+                  color: colors.text,
+                  borderColor: colors.border,
+                },
+              ]}
+            />
+          </View>
+
           <View style={styles.twoCol}>
             <View style={[styles.field, styles.half]}>
               <Text style={[styles.label, { color: colors.textMuted }]}>
@@ -441,6 +472,31 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
             </View>
             <View style={[styles.field, styles.half]}>
               <Text style={[styles.label, { color: colors.textMuted }]}>
+                End Date (YYYY-MM-DD)
+              </Text>
+              <TextInput
+                value={endDate}
+                onChangeText={(v) => {
+                  setEndDate(v);
+                  setError('');
+                }}
+                placeholder="2027-01-21"
+                placeholderTextColor={colors.textSoft}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: colors.surfaceAlt,
+                    color: colors.text,
+                    borderColor: colors.border,
+                  },
+                ]}
+              />
+            </View>
+          </View>
+
+          <View style={styles.twoCol}>
+            <View style={[styles.field, styles.half]}>
+              <Text style={[styles.label, { color: colors.textMuted }]}>
                 Team Members
               </Text>
               <TextInput
@@ -459,9 +515,6 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
                 ]}
               />
             </View>
-          </View>
-
-          <View style={styles.twoCol}>
             <View style={[styles.field, styles.half]}>
               <Text style={[styles.label, { color: colors.textMuted }]}>
                 Budget Limit
@@ -482,39 +535,40 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
                 ]}
               />
             </View>
-            <View style={[styles.field, styles.half]}>
-              <Text style={[styles.label, { color: colors.textMuted }]}>
-                Currency
-              </Text>
-              <View style={styles.optionRow}>
-                {CURRENCY_OPTIONS.map((sym) => {
-                  const selected = sym === currency;
-                  return (
-                    <TouchableOpacity
-                      key={sym}
-                      onPress={() => setCurrency(sym)}
-                      style={[
-                        styles.currencyPill,
-                        {
-                          backgroundColor: selected
-                            ? accentColor
-                            : colors.surfaceAlt,
-                          borderColor: selected ? accentColor : colors.border,
-                        },
-                      ]}
+          </View>
+
+          <View style={styles.field}>
+            <Text style={[styles.label, { color: colors.textMuted }]}>
+              Currency
+            </Text>
+            <View style={styles.optionRow}>
+              {CURRENCY_OPTIONS.map((sym) => {
+                const selected = sym === currency;
+                return (
+                  <TouchableOpacity
+                    key={sym}
+                    onPress={() => setCurrency(sym)}
+                    style={[
+                      styles.currencyPill,
+                      {
+                        backgroundColor: selected
+                          ? accentColor
+                          : colors.surfaceAlt,
+                        borderColor: selected ? accentColor : colors.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color: selected ? '#FFFFFF' : colors.text,
+                        fontWeight: '700',
+                      }}
                     >
-                      <Text
-                        style={{
-                          color: selected ? '#FFFFFF' : colors.text,
-                          fontWeight: '700',
-                        }}
-                      >
-                        {sym}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+                      {sym}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
           </View>
 
@@ -671,6 +725,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 11,
     fontSize: 14,
+  },
+  multiline: {
+    minHeight: 72,
+    textAlignVertical: 'top',
   },
   twoCol: {
     flexDirection: 'row',

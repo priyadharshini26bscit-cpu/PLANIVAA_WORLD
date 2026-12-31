@@ -25,6 +25,7 @@ import { TaskModal } from './src/components/TaskModal';
 import { AuthScreen } from './src/screens/AuthScreen';
 import { BudgetScreen } from './src/screens/BudgetScreen';
 import { DashboardScreen } from './src/screens/DashboardScreen';
+import { FestivalDetailsScreen } from './src/screens/FestivalDetailsScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { ScheduleScreen } from './src/screens/ScheduleScreen';
 import { TasksScreen } from './src/screens/TasksScreen';
@@ -45,6 +46,9 @@ function PlanivaShell() {
   const accent = activeFestival.accentColor || colors.primary;
 
   const [activeTab, setActiveTab] = useState<TabKey>('home');
+  const [selectedFestivalId, setSelectedFestivalId] = useState<string | null>(
+    null
+  );
   const [festModalOpen, setFestModalOpen] = useState(false);
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [infoModalOpen, setInfoModalOpen] = useState(false);
@@ -127,6 +131,38 @@ function PlanivaShell() {
   }
 
   const userInitial = user.name.trim()[0]?.toUpperCase() ?? 'S';
+  const detailsFestival = selectedFestivalId
+    ? state.festivals.find((f) => f.id === selectedFestivalId) ?? null
+    : null;
+
+  const openFestivalDetails = (festival: Festival) => {
+    setSelectedFestivalId(festival.id);
+  };
+
+  if (detailsFestival) {
+    return (
+      <View style={[styles.outer, { backgroundColor: colors.background }]}>
+        <StatusBar style="light" />
+        <FestivalDetailsScreen
+          festival={detailsFestival}
+          onBack={() => setSelectedFestivalId(null)}
+          onNavigateTab={setActiveTab}
+          onEditFestival={() => setFestModalOpen(true)}
+          onAddEvent={openAddEvent}
+          onEditEvent={openEditEvent}
+        />
+        <FestivalModal
+          visible={festModalOpen}
+          onClose={() => setFestModalOpen(false)}
+        />
+        <EventModal
+          visible={eventModalOpen}
+          editingEvent={editingEvent}
+          onClose={() => setEventModalOpen(false)}
+        />
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.outer, { backgroundColor: colors.background }]}>
@@ -226,6 +262,7 @@ function PlanivaShell() {
               onEditTask={openEditTask}
               onOpenFestivals={() => setFestModalOpen(true)}
               onOpenFestivalInfo={openFestivalInfo}
+              onOpenFestivalDetails={openFestivalDetails}
             />
           )}
           {activeTab === 'dashboard' && (
@@ -236,6 +273,7 @@ function PlanivaShell() {
               onAddTask={openAddTask}
               onEditTask={openEditTask}
               onOpenFestivalInfo={openFestivalInfo}
+              onOpenFestivalDetails={openFestivalDetails}
             />
           )}
           {activeTab === 'schedule' && (
