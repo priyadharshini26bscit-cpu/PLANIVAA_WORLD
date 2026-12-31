@@ -17,6 +17,12 @@ interface TabConfig {
 const TABS: TabConfig[] = [
   { key: 'home', label: 'Home', icon: 'home-outline', activeIcon: 'home' },
   {
+    key: 'dashboard',
+    label: 'Dashboard',
+    icon: 'grid-outline',
+    activeIcon: 'grid',
+  },
+  {
     key: 'schedule',
     label: 'Schedule',
     icon: 'calendar-outline',
@@ -124,19 +130,19 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   iconWrap: {
-    paddingHorizontal: 14,
+    paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 16,
     position: 'relative',
   },
   label: {
-    fontSize: 11,
+    fontSize: 10,
     letterSpacing: 0.1,
   },
   badge: {
     position: 'absolute',
     top: -1,
-    right: 6,
+    right: 2,
     minWidth: 16,
     height: 16,
     borderRadius: 8,

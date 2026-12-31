@@ -23,6 +23,7 @@ import { PlanivaLogo } from './src/components/PlanivaLogo';
 import { TaskModal } from './src/components/TaskModal';
 import { AuthScreen } from './src/screens/AuthScreen';
 import { BudgetScreen } from './src/screens/BudgetScreen';
+import { DashboardScreen } from './src/screens/DashboardScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { ScheduleScreen } from './src/screens/ScheduleScreen';
 import { TasksScreen } from './src/screens/TasksScreen';
@@ -202,6 +203,15 @@ function PlanivaShell() {
               onEditEvent={openEditEvent}
               onEditTask={openEditTask}
               onOpenFestivals={() => setFestModalOpen(true)}
+            />
+          )}
+          {activeTab === 'dashboard' && (
+            <DashboardScreen
+              onNavigate={setActiveTab}
+              onOpenFestivals={() => setFestModalOpen(true)}
+              onAddEvent={openAddEvent}
+              onAddTask={openAddTask}
+              onEditTask={openEditTask}
             />
           )}
           {activeTab === 'schedule' && (

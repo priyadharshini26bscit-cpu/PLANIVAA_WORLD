@@ -1,4 +1,4 @@
-export type TabKey = 'home' | 'schedule' | 'tasks' | 'budget';
+export type TabKey = 'home' | 'dashboard' | 'schedule' | 'tasks' | 'budget';
 
 export type ThemeMode = 'light' | 'dark';
 
