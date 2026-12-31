@@ -12,8 +12,14 @@ import { EmptyState } from '../components/EmptyState';
 import { FilterChips } from '../components/FilterChips';
 import { ProgressBar } from '../components/ProgressBar';
 import { usePlaniva } from '../store';
-import { PRIORITY_META } from '../theme';
-import { FestTask, TabKey, TaskPriority } from '../types';
+import { FESTIVAL_CATEGORY_META, PRIORITY_META } from '../theme';
+import {
+  FESTIVAL_CATEGORIES,
+  FestTask,
+  FestivalCategory,
+  TabKey,
+  TaskPriority,
+} from '../types';
 import {
   formatCountdownLabel,
   formatCurrency,
@@ -53,6 +59,14 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
 
   const [scope, setScope] = useState<ScopeMode>('all');
   const [taskFilter, setTaskFilter] = useState<TaskStatusFilter>('All');
+  const [categoryFilter, setCategoryFilter] = useState<
+    'All' | FestivalCategory
+  >('All');
+
+  const filteredPlans = useMemo(() => {
+    if (categoryFilter === 'All') return state.festivals;
+    return state.festivals.filter((f) => f.category === categoryFilter);
+  }, [state.festivals, categoryFilter]);
 
   const scopedTasks = useMemo(
     () =>
@@ -320,7 +334,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
             Festival Plans
           </Text>
           <Text style={[styles.sectionSub, { color: colors.textSoft }]}>
-            Progress snapshot for each campus fest
+            Filter by Cultural, Traditional, Native & more
           </Text>
         </View>
         <TouchableOpacity onPress={onOpenFestivals}>
@@ -328,9 +342,27 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
         </TouchableOpacity>
       </View>
 
+      <FilterChips
+        options={['All', ...FESTIVAL_CATEGORIES] as const}
+        selected={categoryFilter}
+        onSelect={setCategoryFilter}
+      />
+
       <View style={styles.listGap}>
-        {state.festivals.map((fest) => {
+        {filteredPlans.length === 0 ? (
+          <EmptyState
+            icon="color-palette-outline"
+            title={`No ${categoryFilter} festivals yet`}
+            subtitle={`Create a ${categoryFilter.toLowerCase()} festival to track its schedule, tasks, and budget.`}
+            actionLabel="New Festival"
+            onAction={onOpenFestivals}
+          />
+        ) : (
+          filteredPlans.map((fest) => {
           const isActive = fest.id === activeFestival.id;
+          const catMeta = FESTIVAL_CATEGORY_META[fest.category];
+          const catBg =
+            state.themeMode === 'dark' ? catMeta.bgDark : catMeta.bgLight;
           const countdown = formatCountdownLabel(fest.date);
           const fEvents = state.events.filter((e) => e.festivalId === fest.id);
           const fTasks = state.tasks.filter((t) => t.festivalId === fest.id);
@@ -371,6 +403,11 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                     >
                       {fest.name}
                     </Text>
+                    <View style={[styles.catBadge, { backgroundColor: catBg }]}>
+                      <Text style={[styles.catBadgeText, { color: catMeta.color }]}>
+                        {fest.category}
+                      </Text>
+                    </View>
                     {isActive && (
                       <View
                         style={[
@@ -506,7 +543,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
               </View>
             </View>
           );
-        })}
+        }))}
       </View>
 
       {/* Task Progress Breakdown */}
@@ -944,6 +981,15 @@ const styles = StyleSheet.create({
   activeTagText: {
     fontSize: 10,
     fontWeight: '800',
+  },
+  catBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  catBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
   },
   planMeta: {
     fontSize: 11,

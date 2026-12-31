@@ -8,7 +8,14 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { usePlaniva } from '../store';
-import { ACCENT_OPTIONS, CURRENCY_OPTIONS, Festival } from '../types';
+import { FESTIVAL_CATEGORY_META } from '../theme';
+import {
+  ACCENT_OPTIONS,
+  CURRENCY_OPTIONS,
+  FESTIVAL_CATEGORIES,
+  Festival,
+  FestivalCategory,
+} from '../types';
 import { addDaysToISO, formatShortDate, isValidISODate } from '../utils';
 import { ConfirmDeleteButton } from './ConfirmDeleteButton';
 import { ModalSheet } from './ModalSheet';
@@ -37,6 +44,7 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
 
   const [mode, setMode] = useState<ModalMode>('list');
   const [name, setName] = useState('');
+  const [category, setCategory] = useState<FestivalCategory>('Cultural');
   const [campus, setCampus] = useState('');
   const [tagline, setTagline] = useState('');
   const [date, setDate] = useState(addDaysToISO(21));
@@ -63,6 +71,7 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
 
   const openCreate = () => {
     setName('');
+    setCategory('Cultural');
     setCampus('');
     setTagline('Student Festival');
     setDate(addDaysToISO(21));
@@ -76,6 +85,7 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
 
   const openEdit = (fest: Festival) => {
     setName(fest.name);
+    setCategory(fest.category);
     setCampus(fest.campus);
     setTagline(fest.tagline);
     setDate(fest.date);
@@ -102,6 +112,7 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
 
     const payload = {
       name: trimmedName,
+      category,
       campus: campus.trim() || 'Campus Grounds',
       tagline: tagline.trim() || 'Student Festival',
       date: date.trim(),
@@ -177,12 +188,37 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
                     <Ionicons name="sparkles" size={16} color="#FFFFFF" />
                   </View>
                   <View style={styles.festInfo}>
-                    <Text
-                      style={[styles.festName, { color: colors.text }]}
-                      numberOfLines={1}
-                    >
-                      {fest.name}
-                    </Text>
+                    <View style={styles.festNameRow}>
+                      <Text
+                        style={[styles.festName, { color: colors.text }]}
+                        numberOfLines={1}
+                      >
+                        {fest.name}
+                      </Text>
+                      <View
+                        style={[
+                          styles.catChip,
+                          {
+                            backgroundColor:
+                              state.themeMode === 'dark'
+                                ? FESTIVAL_CATEGORY_META[fest.category].bgDark
+                                : FESTIVAL_CATEGORY_META[fest.category].bgLight,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.catChipText,
+                            {
+                              color:
+                                FESTIVAL_CATEGORY_META[fest.category].color,
+                            },
+                          ]}
+                        >
+                          {fest.category}
+                        </Text>
+                      </View>
+                    </View>
                     <Text
                       style={[styles.festMeta, { color: colors.textMuted }]}
                       numberOfLines={1}
@@ -274,6 +310,54 @@ export const FestivalModal: React.FC<FestivalModalProps> = ({
                 },
               ]}
             />
+          </View>
+
+          <View style={styles.field}>
+            <Text style={[styles.label, { color: colors.textMuted }]}>
+              Festival Category
+            </Text>
+            <View style={styles.catGrid}>
+              {FESTIVAL_CATEGORIES.map((cat) => {
+                const selected = cat === category;
+                const meta = FESTIVAL_CATEGORY_META[cat];
+                return (
+                  <TouchableOpacity
+                    key={cat}
+                    onPress={() => {
+                      setCategory(cat);
+                      setAccentColor(meta.color);
+                    }}
+                    activeOpacity={0.82}
+                    style={[
+                      styles.catOption,
+                      {
+                        backgroundColor: selected
+                          ? meta.color
+                          : colors.surfaceAlt,
+                        borderColor: selected ? meta.color : colors.border,
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name={
+                        meta.icon as React.ComponentProps<typeof Ionicons>['name']
+                      }
+                      size={13}
+                      color={selected ? '#FFFFFF' : meta.color}
+                    />
+                    <Text
+                      style={{
+                        fontSize: 12,
+                        fontWeight: '700',
+                        color: selected ? '#FFFFFF' : colors.textMuted,
+                      }}
+                    >
+                      {cat}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
           </View>
 
           <View style={styles.field}>
@@ -513,9 +597,38 @@ const styles = StyleSheet.create({
   festInfo: {
     flex: 1,
   },
+  festNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   festName: {
     fontSize: 15,
     fontWeight: '700',
+    flexShrink: 1,
+  },
+  catChip: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  catChipText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  catGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  catOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1,
   },
   festMeta: {
     fontSize: 12,

@@ -13,8 +13,18 @@ import { FilterChips } from '../components/FilterChips';
 import { PlanivaLogo } from '../components/PlanivaLogo';
 import { ProgressBar } from '../components/ProgressBar';
 import { usePlaniva } from '../store';
-import { EVENT_CATEGORY_META, PRIORITY_META } from '../theme';
-import { FestEvent, FestTask, TabKey } from '../types';
+import {
+  EVENT_CATEGORY_META,
+  FESTIVAL_CATEGORY_META,
+  PRIORITY_META,
+} from '../theme';
+import {
+  FESTIVAL_CATEGORIES,
+  FestEvent,
+  FestTask,
+  FestivalCategory,
+  TabKey,
+} from '../types';
 import {
   formatCountdownLabel,
   formatCurrency,
@@ -57,6 +67,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const firstName = user?.name.trim().split(/\s+/)[0] ?? '';
 
   const [eventFilter, setEventFilter] = useState<string>('All');
+  const [festCategoryFilter, setFestCategoryFilter] = useState<
+    'All' | FestivalCategory
+  >('All');
 
   const accent = activeFestival.accentColor || colors.primary;
   const heroBg = state.themeMode === 'dark' ? '#251F4E' : '#1E1B4B';
@@ -68,6 +81,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const overBudget = remainingBudget < 0;
 
   const totalUpcomingAcrossAll = state.events.length;
+
+  const filteredFestivals = useMemo(() => {
+    if (festCategoryFilter === 'All') return state.festivals;
+    return state.festivals.filter((f) => f.category === festCategoryFilter);
+  }, [state.festivals, festCategoryFilter]);
 
   const dayFilterOptions = useMemo(() => {
     const days = Array.from(new Set(festivalEvents.map((e) => e.day))).sort();
@@ -149,11 +167,98 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </View>
       </View>
 
+      {/* Festival Categories Explorer */}
+      <View style={styles.sectionHeader}>
+        <View>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            Festival Categories
+          </Text>
+          <Text style={[styles.sectionSub, { color: colors.textSoft }]}>
+            Cultural, Traditional, Native & more campus fests
+          </Text>
+        </View>
+        {festCategoryFilter !== 'All' && (
+          <TouchableOpacity onPress={() => setFestCategoryFilter('All')}>
+            <Text style={[styles.seeAll, { color: accent }]}>Show all</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.catCarousel}
+      >
+        {FESTIVAL_CATEGORIES.map((cat) => {
+          const meta = FESTIVAL_CATEGORY_META[cat];
+          const isSelected = festCategoryFilter === cat;
+          const count = state.festivals.filter((f) => f.category === cat).length;
+          const bg = state.themeMode === 'dark' ? meta.bgDark : meta.bgLight;
+          return (
+            <TouchableOpacity
+              key={cat}
+              activeOpacity={0.84}
+              onPress={() =>
+                setFestCategoryFilter(isSelected ? 'All' : cat)
+              }
+              style={[
+                styles.catCard,
+                {
+                  backgroundColor: isSelected ? meta.color : colors.surface,
+                  borderColor: isSelected ? meta.color : colors.border,
+                },
+              ]}
+            >
+              <View
+                style={[
+                  styles.catIconWrap,
+                  {
+                    backgroundColor: isSelected
+                      ? 'rgba(255,255,255,0.22)'
+                      : bg,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={
+                    meta.icon as React.ComponentProps<typeof Ionicons>['name']
+                  }
+                  size={17}
+                  color={isSelected ? '#FFFFFF' : meta.color}
+                />
+              </View>
+              <Text
+                style={[
+                  styles.catCardTitle,
+                  { color: isSelected ? '#FFFFFF' : colors.text },
+                ]}
+              >
+                {cat}
+              </Text>
+              <Text
+                style={[
+                  styles.catCardCount,
+                  {
+                    color: isSelected
+                      ? 'rgba(255,255,255,0.88)'
+                      : colors.textSoft,
+                  },
+                ]}
+              >
+                {count} {count === 1 ? 'fest' : 'fests'}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
+
       {/* Festivals Horizontal Showcase */}
       <View style={styles.sectionHeader}>
         <View>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Festivals
+            {festCategoryFilter === 'All'
+              ? 'Festivals'
+              : `${festCategoryFilter} Festivals`}
           </Text>
           <Text style={[styles.sectionSub, { color: colors.textSoft }]}>
             Tap a card to switch your active fest
@@ -169,9 +274,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.festCarousel}
       >
-        {state.festivals.map((fest) => {
+        {filteredFestivals.map((fest) => {
           const isActive = fest.id === activeFestival.id;
           const festCountdown = formatCountdownLabel(fest.date);
+          const festCatMeta = FESTIVAL_CATEGORY_META[fest.category];
           const evCount = state.events.filter(
             (e) => e.festivalId === fest.id
           ).length;
@@ -230,6 +336,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </View>
 
               <View style={styles.festMainInfo}>
+                <View style={styles.festCatPill}>
+                  <Ionicons
+                    name={
+                      festCatMeta.icon as React.ComponentProps<
+                        typeof Ionicons
+                      >['name']
+                    }
+                    size={11}
+                    color="#FFFFFF"
+                  />
+                  <Text style={styles.festCatPillText}>{fest.category}</Text>
+                </View>
                 <Text style={styles.festName} numberOfLines={1}>
                   {fest.name}
                 </Text>
@@ -811,6 +929,49 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     paddingBottom: 2,
+  },
+  catCarousel: {
+    gap: 10,
+    paddingRight: 10,
+  },
+  catCard: {
+    width: 108,
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 12,
+    gap: 5,
+  },
+  catIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 2,
+  },
+  catCardTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  catCardCount: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  festCatPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    marginBottom: 2,
+  },
+  festCatPillText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '700',
   },
   festCarousel: {
     gap: 12,

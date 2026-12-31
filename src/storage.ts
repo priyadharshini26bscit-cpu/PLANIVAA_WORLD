@@ -1,7 +1,19 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { PlanivaState } from './types';
+import {
+  FESTIVAL_CATEGORIES,
+  Festival,
+  FestivalCategory,
+  PlanivaState,
+} from './types';
 
 const STORAGE_KEY = 'planiva_state_v1';
+
+function normalizeCategory(value: unknown): FestivalCategory {
+  return typeof value === 'string' &&
+    FESTIVAL_CATEGORIES.includes(value as FestivalCategory)
+    ? (value as FestivalCategory)
+    : 'Cultural';
+}
 
 export async function loadPlanivaState(): Promise<PlanivaState | null> {
   try {
@@ -15,15 +27,19 @@ export async function loadPlanivaState(): Promise<PlanivaState | null> {
     ) {
       return null;
     }
+    const migratedFestivals: Festival[] = parsed.festivals.map((fest) => ({
+      ...fest,
+      category: normalizeCategory(fest.category),
+    }));
     return {
       hydrated: true,
       themeMode: parsed.themeMode === 'dark' ? 'dark' : 'light',
       activeFestivalId:
         typeof parsed.activeFestivalId === 'string' &&
-        parsed.festivals.some((f) => f.id === parsed.activeFestivalId)
+        migratedFestivals.some((f) => f.id === parsed.activeFestivalId)
           ? parsed.activeFestivalId
-          : parsed.festivals[0].id,
-      festivals: parsed.festivals,
+          : migratedFestivals[0].id,
+      festivals: migratedFestivals,
       events: Array.isArray(parsed.events) ? parsed.events : [],
       tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
       expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],

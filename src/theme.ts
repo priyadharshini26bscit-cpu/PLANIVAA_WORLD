@@ -1,4 +1,10 @@
-import { EventCategory, ExpenseCategory, TaskPriority, ThemeMode } from './types';
+import {
+  EventCategory,
+  ExpenseCategory,
+  FestivalCategory,
+  TaskPriority,
+  ThemeMode,
+} from './types';
 
 export interface ThemeColors {
   background: string;
@@ -73,12 +79,75 @@ export function getThemeColors(mode: ThemeMode): ThemeColors {
   return mode === 'dark' ? DARK_THEME : LIGHT_THEME;
 }
 
+export const FESTIVAL_CATEGORY_META: Record<
+  FestivalCategory,
+  {
+    color: string;
+    bgLight: string;
+    bgDark: string;
+    icon: string;
+    tagline: string;
+  }
+> = {
+  Cultural: {
+    color: '#FF6B4A',
+    bgLight: '#FFF0EB',
+    bgDark: '#3A2320',
+    icon: 'color-palette',
+    tagline: 'Arts, dance & campus spirit',
+  },
+  Traditional: {
+    color: '#D97706',
+    bgLight: '#FEF3C7',
+    bgDark: '#3B2B14',
+    icon: 'flame',
+    tagline: 'Heritage, rituals & classics',
+  },
+  Native: {
+    color: '#0D9488',
+    bgLight: '#CCFBF1',
+    bgDark: '#123635',
+    icon: 'leaf',
+    tagline: 'Indigenous roots & folk lore',
+  },
+  Music: {
+    color: '#EC4899',
+    bgLight: '#FDF2F8',
+    bgDark: '#3A1E33',
+    icon: 'musical-notes',
+    tagline: 'Concerts, bands & DJ nights',
+  },
+  Tech: {
+    color: '#6366F1',
+    bgLight: '#EEF2FF',
+    bgDark: '#23244B',
+    icon: 'hardware-chip',
+    tagline: 'Hackathons & maker expos',
+  },
+  Sports: {
+    color: '#10B981',
+    bgLight: '#ECFDF5',
+    bgDark: '#16342C',
+    icon: 'trophy',
+    tagline: 'Tournaments & field meets',
+  },
+  Food: {
+    color: '#F59E0B',
+    bgLight: '#FFFBEB',
+    bgDark: '#3A2D18',
+    icon: 'fast-food',
+    tagline: 'Stalls, feasts & cook-offs',
+  },
+};
+
 export const EVENT_CATEGORY_META: Record<
   EventCategory,
   { color: string; bgLight: string; bgDark: string; icon: string }
 > = {
-  Music: { color: '#EC4899', bgLight: '#FDF2F8', bgDark: '#3A1E33', icon: 'musical-notes' },
   Cultural: { color: '#FF6B4A', bgLight: '#FFF0EB', bgDark: '#3A2320', icon: 'color-palette' },
+  Traditional: { color: '#D97706', bgLight: '#FEF3C7', bgDark: '#3B2B14', icon: 'flame' },
+  Native: { color: '#0D9488', bgLight: '#CCFBF1', bgDark: '#123635', icon: 'leaf' },
+  Music: { color: '#EC4899', bgLight: '#FDF2F8', bgDark: '#3A1E33', icon: 'musical-notes' },
   Tech: { color: '#6366F1', bgLight: '#EEF2FF', bgDark: '#23244B', icon: 'hardware-chip' },
   Sports: { color: '#10B981', bgLight: '#ECFDF5', bgDark: '#16342C', icon: 'trophy' },
   Food: { color: '#F59E0B', bgLight: '#FFFBEB', bgDark: '#3A2D18', icon: 'fast-food' },

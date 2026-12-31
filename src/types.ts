@@ -2,9 +2,20 @@ export type TabKey = 'home' | 'dashboard' | 'schedule' | 'tasks' | 'budget';
 
 export type ThemeMode = 'light' | 'dark';
 
-export type EventCategory =
-  | 'Music'
+export type FestivalCategory =
   | 'Cultural'
+  | 'Traditional'
+  | 'Native'
+  | 'Music'
+  | 'Tech'
+  | 'Sports'
+  | 'Food';
+
+export type EventCategory =
+  | 'Cultural'
+  | 'Traditional'
+  | 'Native'
+  | 'Music'
   | 'Tech'
   | 'Sports'
   | 'Food'
@@ -23,6 +34,7 @@ export type ExpenseCategory =
 export interface Festival {
   id: string;
   name: string;
+  category: FestivalCategory;
   campus: string;
   tagline: string;
   date: string; // YYYY-MM-DD
@@ -75,9 +87,21 @@ export interface PlanivaState {
   expenses: Expense[];
 }
 
-export const EVENT_CATEGORIES: EventCategory[] = [
-  'Music',
+export const FESTIVAL_CATEGORIES: FestivalCategory[] = [
   'Cultural',
+  'Traditional',
+  'Native',
+  'Music',
+  'Tech',
+  'Sports',
+  'Food',
+];
+
+export const EVENT_CATEGORIES: EventCategory[] = [
+  'Cultural',
+  'Traditional',
+  'Native',
+  'Music',
   'Tech',
   'Sports',
   'Food',
