@@ -18,6 +18,7 @@ import { AccountModal } from './src/components/AccountModal';
 import { BottomTabs } from './src/components/BottomTabs';
 import { EventModal } from './src/components/EventModal';
 import { ExpenseModal } from './src/components/ExpenseModal';
+import { FestivalInfoModal } from './src/components/FestivalInfoModal';
 import { FestivalModal } from './src/components/FestivalModal';
 import { PlanivaLogo } from './src/components/PlanivaLogo';
 import { TaskModal } from './src/components/TaskModal';
@@ -28,7 +29,14 @@ import { HomeScreen } from './src/screens/HomeScreen';
 import { ScheduleScreen } from './src/screens/ScheduleScreen';
 import { TasksScreen } from './src/screens/TasksScreen';
 import { PlanivaProvider, usePlaniva } from './src/store';
-import { Expense, FestEvent, FestTask, TabKey } from './src/types';
+import {
+  Expense,
+  Festival,
+  FestivalCategory,
+  FestEvent,
+  FestTask,
+  TabKey,
+} from './src/types';
 
 function PlanivaShell() {
   const insets = useSafeAreaInsets();
@@ -39,6 +47,11 @@ function PlanivaShell() {
   const [activeTab, setActiveTab] = useState<TabKey>('home');
   const [festModalOpen, setFestModalOpen] = useState(false);
   const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [infoModalOpen, setInfoModalOpen] = useState(false);
+  const [infoTarget, setInfoTarget] = useState<{
+    category?: FestivalCategory;
+    name?: string;
+  }>({});
 
   const [eventModalOpen, setEventModalOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<FestEvent | null>(null);
@@ -77,6 +90,15 @@ function PlanivaShell() {
   const openEditExpense = (expense: Expense) => {
     setEditingExpense(expense);
     setExpenseModalOpen(true);
+  };
+
+  const openFestivalInfo = (festival?: Festival) => {
+    if (festival) {
+      setInfoTarget({ category: festival.category, name: festival.name });
+    } else {
+      setInfoTarget({});
+    }
+    setInfoModalOpen(true);
   };
 
   if (!state.hydrated || !authHydrated) {
@@ -203,6 +225,7 @@ function PlanivaShell() {
               onEditEvent={openEditEvent}
               onEditTask={openEditTask}
               onOpenFestivals={() => setFestModalOpen(true)}
+              onOpenFestivalInfo={openFestivalInfo}
             />
           )}
           {activeTab === 'dashboard' && (
@@ -212,6 +235,7 @@ function PlanivaShell() {
               onAddEvent={openAddEvent}
               onAddTask={openAddTask}
               onEditTask={openEditTask}
+              onOpenFestivalInfo={openFestivalInfo}
             />
           )}
           {activeTab === 'schedule' && (
@@ -262,6 +286,12 @@ function PlanivaShell() {
       <AccountModal
         visible={accountModalOpen}
         onClose={() => setAccountModalOpen(false)}
+      />
+      <FestivalInfoModal
+        visible={infoModalOpen}
+        initialCategory={infoTarget.category}
+        festivalName={infoTarget.name}
+        onClose={() => setInfoModalOpen(false)}
       />
     </View>
   );

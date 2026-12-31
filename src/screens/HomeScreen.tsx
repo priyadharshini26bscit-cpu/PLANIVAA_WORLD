@@ -12,6 +12,7 @@ import { EmptyState } from '../components/EmptyState';
 import { FilterChips } from '../components/FilterChips';
 import { PlanivaLogo } from '../components/PlanivaLogo';
 import { ProgressBar } from '../components/ProgressBar';
+import { getFestivalGuide } from '../festivalInfoData';
 import { usePlaniva } from '../store';
 import {
   EVENT_CATEGORY_META,
@@ -20,6 +21,7 @@ import {
 } from '../theme';
 import {
   FESTIVAL_CATEGORIES,
+  Festival,
   FestEvent,
   FestTask,
   FestivalCategory,
@@ -39,6 +41,7 @@ interface HomeScreenProps {
   onEditEvent: (event: FestEvent) => void;
   onEditTask: (task: FestTask) => void;
   onOpenFestivals: () => void;
+  onOpenFestivalInfo: (festival?: Festival) => void;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
@@ -49,6 +52,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onEditEvent,
   onEditTask,
   onOpenFestivals,
+  onOpenFestivalInfo,
 }) => {
   const {
     state,
@@ -86,6 +90,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     if (festCategoryFilter === 'All') return state.festivals;
     return state.festivals.filter((f) => f.category === festCategoryFilter);
   }, [state.festivals, festCategoryFilter]);
+
+  const activeGuide = useMemo(
+    () => getFestivalGuide(activeFestival),
+    [activeFestival]
+  );
+  const activeCatMeta = FESTIVAL_CATEGORY_META[activeFestival.category];
+  const activeCatBg =
+    state.themeMode === 'dark' ? activeCatMeta.bgDark : activeCatMeta.bgLight;
 
   const dayFilterOptions = useMemo(() => {
     const days = Array.from(new Set(festivalEvents.map((e) => e.day))).sort();
@@ -582,6 +594,117 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </View>
         </View>
       </View>
+
+      {/* Festival History, Importance & Traditions Card */}
+      <View style={styles.sectionHeader}>
+        <View>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            About {activeFestival.name}
+          </Text>
+          <Text style={[styles.sectionSub, { color: colors.textSoft }]}>
+            History, importance & traditions
+          </Text>
+        </View>
+        <TouchableOpacity
+          onPress={() => onOpenFestivalInfo(activeFestival)}
+          activeOpacity={0.8}
+        >
+          <Text style={[styles.seeAll, { color: accent }]}>Full guide</Text>
+        </TouchableOpacity>
+      </View>
+
+      <TouchableOpacity
+        activeOpacity={0.9}
+        onPress={() => onOpenFestivalInfo(activeFestival)}
+        style={[
+          styles.infoCard,
+          { backgroundColor: colors.surface, borderColor: colors.border },
+        ]}
+      >
+        <View style={styles.infoHead}>
+          <View style={[styles.infoIconBox, { backgroundColor: activeCatBg }]}>
+            <Ionicons
+              name={
+                activeCatMeta.icon as React.ComponentProps<
+                  typeof Ionicons
+                >['name']
+              }
+              size={18}
+              color={activeCatMeta.color}
+            />
+          </View>
+          <View style={styles.infoHeadText}>
+            <Text style={[styles.infoTitle, { color: colors.text }]}>
+              {activeFestival.category} Festival Heritage
+            </Text>
+            <Text style={[styles.infoSub, { color: colors.textSoft }]}>
+              Tap to explore all categories & details
+            </Text>
+          </View>
+          <Ionicons
+            name="chevron-forward"
+            size={18}
+            color={colors.textSoft}
+          />
+        </View>
+
+        <View style={styles.infoBlock}>
+          <Text style={[styles.infoLabel, { color: activeCatMeta.color }]}>
+            HISTORY
+          </Text>
+          <Text
+            style={[styles.infoBody, { color: colors.textMuted }]}
+            numberOfLines={2}
+          >
+            {activeGuide.history}
+          </Text>
+        </View>
+
+        <View style={styles.infoBlock}>
+          <Text style={[styles.infoLabel, { color: activeCatMeta.color }]}>
+            IMPORTANCE
+          </Text>
+          <Text
+            style={[styles.infoBody, { color: colors.textMuted }]}
+            numberOfLines={2}
+          >
+            {activeGuide.importance}
+          </Text>
+        </View>
+
+        <View style={styles.infoTraditionWrap}>
+          {activeGuide.traditions.slice(0, 2).map((t, i) => (
+            <View
+              key={i}
+              style={[styles.infoTraditionRow, { backgroundColor: colors.surfaceAlt }]}
+            >
+              <Ionicons
+                name="sparkles"
+                size={12}
+                color={activeCatMeta.color}
+              />
+              <Text
+                style={[styles.infoTraditionText, { color: colors.text }]}
+                numberOfLines={1}
+              >
+                {t}
+              </Text>
+            </View>
+          ))}
+        </View>
+
+        <View style={styles.infoFooterRow}>
+          <View style={styles.infoMetaItem}>
+            <Ionicons name="time-outline" size={13} color={colors.textSoft} />
+            <Text
+              style={[styles.infoMetaText, { color: colors.textMuted }]}
+              numberOfLines={1}
+            >
+              {activeGuide.celebration.timing}
+            </Text>
+          </View>
+        </View>
+      </TouchableOpacity>
 
       {/* Upcoming Events Showcase */}
       <View style={styles.sectionHeader}>
@@ -1324,5 +1447,78 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     textAlign: 'center',
+  },
+  infoCard: {
+    borderWidth: 1,
+    borderRadius: 20,
+    padding: 15,
+    gap: 11,
+  },
+  infoHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  infoIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  infoHeadText: {
+    flex: 1,
+    gap: 1,
+  },
+  infoTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  infoSub: {
+    fontSize: 11,
+  },
+  infoBlock: {
+    gap: 3,
+  },
+  infoLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+  },
+  infoBody: {
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  infoTraditionWrap: {
+    gap: 6,
+  },
+  infoTraditionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 10,
+  },
+  infoTraditionText: {
+    fontSize: 12,
+    fontWeight: '600',
+    flex: 1,
+  },
+  infoFooterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  infoMetaItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    flex: 1,
+  },
+  infoMetaText: {
+    fontSize: 11,
+    fontWeight: '600',
+    flex: 1,
   },
 });

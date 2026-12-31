@@ -5,6 +5,7 @@ A simple, offline-first mobile app built with **React Native**, **Expo**, and **
 ## Features
 
 - **Festival Categories:** Organize campus fests and events across **Cultural**, **Traditional**, **Native**, **Music**, **Tech**, **Sports**, **Food**, and **Workshop**, with preloaded sample fests (*Aurora Fest*, *Harvest Utsav*, *Native Roots Day*, and *TechSprint Day*) and category filters on Home, Dashboard, and Schedule.
+- **Festival Information & Heritage Guide:** View curated **History & Origins**, **Importance & Meaning**, **Key Traditions**, **Celebration Details** (timing, attire & decor, signature foods, activities), and fun facts for every festival category—right on Home and in the full interactive Guide modal from Home and Dashboard.
 - **Multiple Festivals:** Switch between sample campus festivals or create, customize, and delete your own with custom categories, dates, budgets, team size, currency, and accent colors.
 - **Local Registration & Secure Login:** Email & password sign-up/sign-in with live password strength validation, per-user random salt + multi-round SHA-256 hashing (`expo-crypto`), `expo-secure-store` persistence on mobile (AsyncStorage fallback on web), failed-attempt cooldown lockout, account profile modal, and sign-out.
 - **Branded Home Screen:** Features the **PLANIVA** logo banner, horizontal festival showcase carousel, active fest snapshot, quick actions (`+ Event`, `+ Task`, `+ Expense`), and filterable **Upcoming Events** preview.

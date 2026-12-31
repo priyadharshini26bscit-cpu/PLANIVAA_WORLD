@@ -15,6 +15,7 @@ import { usePlaniva } from '../store';
 import { FESTIVAL_CATEGORY_META, PRIORITY_META } from '../theme';
 import {
   FESTIVAL_CATEGORIES,
+  Festival,
   FestTask,
   FestivalCategory,
   TabKey,
@@ -32,6 +33,7 @@ interface DashboardScreenProps {
   onAddEvent: () => void;
   onAddTask: () => void;
   onEditTask: (task: FestTask) => void;
+  onOpenFestivalInfo: (festival: Festival) => void;
 }
 
 type ScopeMode = 'all' | 'active';
@@ -43,6 +45,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   onAddEvent,
   onAddTask,
   onEditTask,
+  onOpenFestivalInfo,
 }) => {
   const {
     state,
@@ -509,6 +512,22 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                   {fest.teamSize} members
                 </Text>
                 <View style={styles.planActions}>
+                  <TouchableOpacity
+                    onPress={() => onOpenFestivalInfo(fest)}
+                    style={[
+                      styles.planChipBtn,
+                      {
+                        backgroundColor: colors.surfaceAlt,
+                        borderColor: colors.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[styles.planChipText, { color: colors.text }]}
+                    >
+                      Guide
+                    </Text>
+                  </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => handleOpenFestivalPlan(fest.id, 'schedule')}
                     style={[
