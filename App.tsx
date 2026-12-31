@@ -23,6 +23,7 @@ import { FestivalInfoModal } from './src/components/FestivalInfoModal';
 import { FestivalModal } from './src/components/FestivalModal';
 import { MilestoneModal } from './src/components/MilestoneModal';
 import { PlanivaLogo } from './src/components/PlanivaLogo';
+import { ProgressReportModal } from './src/components/ProgressReportModal';
 import { TaskModal } from './src/components/TaskModal';
 import { AuthScreen } from './src/screens/AuthScreen';
 import { BudgetScreen } from './src/screens/BudgetScreen';
@@ -55,6 +56,8 @@ function PlanivaShell() {
     null
   );
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportScopeId, setReportScopeId] = useState<string | 'all'>('all');
   const [festModalOpen, setFestModalOpen] = useState(false);
   const [festModalMode, setFestModalMode] = useState<'list' | 'create' | 'edit'>(
     'list'
@@ -189,6 +192,11 @@ function PlanivaShell() {
     setFestModalOpen(true);
   };
 
+  const openReport = (scopeId: string | 'all' = 'all') => {
+    setReportScopeId(scopeId);
+    setReportOpen(true);
+  };
+
   const requestDeleteFestival = (festival: Festival) => {
     if (state.festivals.length <= 1) {
       showToast('Keep at least one festival plan');
@@ -240,6 +248,12 @@ function PlanivaShell() {
           onEditEvent={openEditEvent}
           onAddMilestone={() => openAddMilestone(detailsFestival.id)}
           onEditMilestone={openEditMilestone}
+          onOpenReport={() => openReport(detailsFestival.id)}
+        />
+        <ProgressReportModal
+          visible={reportOpen}
+          initialFestivalId={reportScopeId}
+          onClose={() => setReportOpen(false)}
         />
         <FestivalModal
           visible={festModalOpen}
@@ -475,6 +489,7 @@ function PlanivaShell() {
               onOpenFestivalInfo={openFestivalInfo}
               onOpenFestivalDetails={openFestivalDetails}
               onOpenCalendar={() => setCalendarOpen(true)}
+              onOpenReport={() => openReport('all')}
               onAddMilestone={() => openAddMilestone()}
               onEditMilestone={openEditMilestone}
             />
@@ -490,6 +505,7 @@ function PlanivaShell() {
               onAddTask={openAddTask}
               onEditTask={openEditTask}
               onOpenCalendar={() => setCalendarOpen(true)}
+              onOpenReport={() => openReport(activeFestival.id)}
             />
           )}
           {activeTab === 'budget' && (
@@ -545,6 +561,11 @@ function PlanivaShell() {
         editingMilestone={editingMilestone}
         defaultFestivalId={milestoneFestId}
         onClose={() => setMilestoneModalOpen(false)}
+      />
+      <ProgressReportModal
+        visible={reportOpen}
+        initialFestivalId={reportScopeId}
+        onClose={() => setReportOpen(false)}
       />
       <ConfirmDialog
         visible={Boolean(deleteTargetFestival)}

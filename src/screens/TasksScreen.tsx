@@ -26,6 +26,7 @@ interface TasksScreenProps {
   onAddTask: () => void;
   onEditTask: (task: FestTask) => void;
   onOpenCalendar: () => void;
+  onOpenReport: () => void;
 }
 
 type StatusFilter = 'All' | 'Pending' | 'Done';
@@ -36,6 +37,7 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
   onAddTask,
   onEditTask,
   onOpenCalendar,
+  onOpenReport,
 }) => {
   const {
     state,
@@ -142,14 +144,23 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
           { backgroundColor: colors.surface, borderColor: colors.border },
         ]}
       >
-        <View style={styles.progressTop}>
-          <Text style={[styles.progressTitle, { color: colors.text }]}>
-            Task Tracking Overview
+      <View style={styles.progressTop}>
+        <Text style={[styles.progressTitle, { color: colors.text }]}>
+          Task Tracking Overview
+        </Text>
+        <TouchableOpacity
+          onPress={onOpenReport}
+          style={[
+            styles.reportPill,
+            { backgroundColor: `${accent}16` },
+          ]}
+        >
+          <Ionicons name="document-text-outline" size={12} color={accent} />
+          <Text style={[styles.reportPillText, { color: accent }]}>
+            Report ({Math.round(progress * 100)}%)
           </Text>
-          <Text style={[styles.progressPct, { color: accent }]}>
-            {Math.round(progress * 100)}% Complete
-          </Text>
-        </View>
+        </TouchableOpacity>
+      </View>
         <ProgressBar
           progress={progress}
           trackColor={colors.surfaceAlt}
@@ -596,6 +607,18 @@ const styles = StyleSheet.create({
   },
   progressPct: {
     fontSize: 15,
+    fontWeight: '800',
+  },
+  reportPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  reportPillText: {
+    fontSize: 11,
     fontWeight: '800',
   },
   trackingGrid: {

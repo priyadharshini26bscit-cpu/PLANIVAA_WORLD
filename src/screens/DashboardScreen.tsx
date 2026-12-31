@@ -52,6 +52,7 @@ interface DashboardScreenProps {
   onOpenFestivalInfo: (festival: Festival) => void;
   onOpenFestivalDetails: (festival: Festival) => void;
   onOpenCalendar: () => void;
+  onOpenReport: () => void;
   onAddMilestone: () => void;
   onEditMilestone: (milestone: Milestone) => void;
 }
@@ -71,6 +72,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   onOpenFestivalInfo,
   onOpenFestivalDetails,
   onOpenCalendar,
+  onOpenReport,
   onAddMilestone,
   onEditMilestone,
 }) => {
@@ -272,6 +274,14 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
           >
             <Ionicons name="calendar" size={14} color="#FFFFFF" />
             <Text style={styles.heroActionText}>Calendar</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={onOpenReport}
+            activeOpacity={0.82}
+            style={styles.heroActionPill}
+          >
+            <Ionicons name="document-text-outline" size={14} color="#FFFFFF" />
+            <Text style={styles.heroActionText}>Report</Text>
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => onNavigate('budget')}

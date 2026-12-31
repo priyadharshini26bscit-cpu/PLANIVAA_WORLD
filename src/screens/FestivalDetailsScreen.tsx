@@ -37,6 +37,7 @@ interface FestivalDetailsScreenProps {
   onEditEvent: (event: FestEvent) => void;
   onAddMilestone: () => void;
   onEditMilestone: (milestone: Milestone) => void;
+  onOpenReport: () => void;
 }
 
 export const FestivalDetailsScreen: React.FC<FestivalDetailsScreenProps> = ({
@@ -50,6 +51,7 @@ export const FestivalDetailsScreen: React.FC<FestivalDetailsScreenProps> = ({
   onEditEvent,
   onAddMilestone,
   onEditMilestone,
+  onOpenReport,
 }) => {
   const insets = useSafeAreaInsets();
   const {
@@ -374,13 +376,22 @@ export const FestivalDetailsScreen: React.FC<FestivalDetailsScreenProps> = ({
                 <Text style={[styles.sectionTitle, { color: colors.text }]}>
                   Planning Progress
                 </Text>
-                <TouchableOpacity onPress={() => handleOpenTab('tasks')}>
-                  <Text
-                    style={[styles.linkText, { color: festival.accentColor }]}
-                  >
-                    View tasks
-                  </Text>
-                </TouchableOpacity>
+                <View style={styles.headLinks}>
+                  <TouchableOpacity onPress={onOpenReport}>
+                    <Text
+                      style={[styles.linkText, { color: festival.accentColor }]}
+                    >
+                      Report
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => handleOpenTab('tasks')}>
+                    <Text
+                      style={[styles.linkText, { color: colors.textMuted }]}
+                    >
+                      Tasks
+                    </Text>
+                  </TouchableOpacity>
+                </View>
               </View>
 
               <View style={styles.progressBlock}>
@@ -987,6 +998,11 @@ const styles = StyleSheet.create({
   linkText: {
     fontSize: 13,
     fontWeight: '700',
+  },
+  headLinks: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
   bodyText: {
     fontSize: 13,
