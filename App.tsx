@@ -15,6 +15,7 @@ import {
 } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/auth/AuthContext';
 import { AccountModal } from './src/components/AccountModal';
+import { ActivitiesHubModal } from './src/components/ActivitiesHubModal';
 import { BottomTabs } from './src/components/BottomTabs';
 import { ConfirmDialog } from './src/components/ConfirmDialog';
 import { EventModal } from './src/components/EventModal';
@@ -58,6 +59,7 @@ function PlanivaShell() {
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportScopeId, setReportScopeId] = useState<string | 'all'>('all');
+  const [activitiesOpen, setActivitiesOpen] = useState(false);
   const [festModalOpen, setFestModalOpen] = useState(false);
   const [festModalMode, setFestModalMode] = useState<'list' | 'create' | 'edit'>(
     'list'
@@ -474,6 +476,7 @@ function PlanivaShell() {
               }
               onOpenFestivalInfo={openFestivalInfo}
               onOpenFestivalDetails={openFestivalDetails}
+              onOpenActivities={() => setActivitiesOpen(true)}
             />
           )}
           {activeTab === 'dashboard' && (
@@ -490,6 +493,7 @@ function PlanivaShell() {
               onOpenFestivalDetails={openFestivalDetails}
               onOpenCalendar={() => setCalendarOpen(true)}
               onOpenReport={() => openReport('all')}
+              onOpenActivities={() => setActivitiesOpen(true)}
               onAddMilestone={() => openAddMilestone()}
               onEditMilestone={openEditMilestone}
             />
@@ -566,6 +570,11 @@ function PlanivaShell() {
         visible={reportOpen}
         initialFestivalId={reportScopeId}
         onClose={() => setReportOpen(false)}
+      />
+      <ActivitiesHubModal
+        visible={activitiesOpen}
+        onNotify={showToast}
+        onClose={() => setActivitiesOpen(false)}
       />
       <ConfirmDialog
         visible={Boolean(deleteTargetFestival)}

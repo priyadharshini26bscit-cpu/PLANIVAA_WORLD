@@ -53,6 +53,7 @@ interface DashboardScreenProps {
   onOpenFestivalDetails: (festival: Festival) => void;
   onOpenCalendar: () => void;
   onOpenReport: () => void;
+  onOpenActivities: () => void;
   onAddMilestone: () => void;
   onEditMilestone: (milestone: Milestone) => void;
 }
@@ -73,6 +74,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   onOpenFestivalDetails,
   onOpenCalendar,
   onOpenReport,
+  onOpenActivities,
   onAddMilestone,
   onEditMilestone,
 }) => {
@@ -293,6 +295,21 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
           </TouchableOpacity>
         </View>
       </View>
+
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={onOpenActivities}
+          style={[
+            styles.funChip,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <Ionicons name="game-controller-outline" size={16} color={accent} />
+          <Text style={[styles.funChipText, { color: colors.text }]}>
+            Games, Quiz & Ideas
+          </Text>
+          <Ionicons name="chevron-forward" size={14} color={colors.textSoft} />
+        </TouchableOpacity>
 
       {/* 4-Tile KPI Summary Grid */}
       <View style={styles.kpiGrid}>
@@ -1206,6 +1223,21 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '700',
+  },
+  funChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+  },
+  funChipText: {
+    fontSize: 13,
+    fontWeight: '700',
+    flex: 1,
   },
   kpiGrid: {
     gap: 10,

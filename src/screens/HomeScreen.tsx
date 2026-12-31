@@ -51,6 +51,7 @@ interface HomeScreenProps {
   onEditActiveFestival: () => void;
   onOpenFestivalInfo: (festival?: Festival) => void;
   onOpenFestivalDetails: (festival: Festival) => void;
+  onOpenActivities: () => void;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
@@ -65,6 +66,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onEditActiveFestival,
   onOpenFestivalInfo,
   onOpenFestivalDetails,
+  onOpenActivities,
 }) => {
   const {
     state,
@@ -729,6 +731,29 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </View>
         </View>
       </View>
+
+      {/* Traditional Games, Quiz & Celebration Ideas Banner */}
+      <TouchableOpacity
+        activeOpacity={0.88}
+        onPress={onOpenActivities}
+        style={[
+          styles.funBanner,
+          { backgroundColor: '#7C3AED' },
+        ]}
+      >
+        <View style={styles.funBubble} />
+        <View style={styles.funIconBox}>
+          <Ionicons name="game-controller" size={24} color="#FFFFFF" />
+        </View>
+        <View style={styles.funBody}>
+          <Text style={styles.funTitle}>Games, Quiz & Celebration Ideas</Text>
+          <Text style={styles.funSub} numberOfLines={2}>
+            Try traditional games, play the 8-question festival quiz & turn
+            creative ideas into tasks
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color="#FFFFFF" />
+      </TouchableOpacity>
 
       {/* Festival History, Importance & Traditions Card */}
       <View style={styles.sectionHeader}>
@@ -1672,6 +1697,46 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     textAlign: 'center',
+  },
+  funBanner: {
+    borderRadius: 20,
+    padding: 15,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  funBubble: {
+    position: 'absolute',
+    width: 110,
+    height: 110,
+    borderRadius: 55,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    top: -40,
+    right: -25,
+  },
+  funIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  funBody: {
+    flex: 1,
+    gap: 2,
+  },
+  funTitle: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  funSub: {
+    color: 'rgba(255,255,255,0.88)',
+    fontSize: 11,
+    lineHeight: 16,
   },
   infoCard: {
     borderWidth: 1,
