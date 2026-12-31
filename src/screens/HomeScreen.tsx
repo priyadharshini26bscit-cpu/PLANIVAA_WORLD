@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -7,6 +7,9 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { EmptyState } from '../components/EmptyState';
+import { FilterChips } from '../components/FilterChips';
+import { PlanivaLogo } from '../components/PlanivaLogo';
 import { ProgressBar } from '../components/ProgressBar';
 import { usePlaniva } from '../store';
 import { EVENT_CATEGORY_META, PRIORITY_META } from '../theme';
@@ -44,12 +47,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     festivalTasks,
     totalSpent,
     completedTasksCount,
+    setActiveFestival,
     toggleTaskDone,
     toggleEventSaved,
   } = usePlaniva();
 
+  const [eventFilter, setEventFilter] = useState<string>('All');
+
   const accent = activeFestival.accentColor || colors.primary;
-  const countdown = formatCountdownLabel(activeFestival.date);
+  const heroBg = state.themeMode === 'dark' ? '#251F4E' : '#1E1B4B';
   const taskProgress =
     festivalTasks.length > 0 ? completedTasksCount / festivalTasks.length : 0;
   const budgetProgress =
@@ -57,70 +63,243 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const remainingBudget = activeFestival.budgetLimit - totalSpent;
   const overBudget = remainingBudget < 0;
 
-  const previewEvents = festivalEvents.slice(0, 3);
-  const previewTasks = festivalTasks.filter((t) => !t.done).slice(0, 3);
+  const totalUpcomingAcrossAll = state.events.length;
+
+  const dayFilterOptions = useMemo(() => {
+    const days = Array.from(new Set(festivalEvents.map((e) => e.day))).sort();
+    return ['All', 'Starred', ...days];
+  }, [festivalEvents]);
+
+  const effectiveFilter = dayFilterOptions.includes(eventFilter)
+    ? eventFilter
+    : 'All';
+
+  const upcomingEvents = useMemo(() => {
+    return festivalEvents
+      .filter((ev) => {
+        if (effectiveFilter === 'Starred') return ev.saved;
+        if (effectiveFilter !== 'All') return ev.day === effectiveFilter;
+        return true;
+      })
+      .slice(0, 5);
+  }, [festivalEvents, effectiveFilter]);
+
+  const previewTasks = useMemo(
+    () => festivalTasks.filter((t) => !t.done).slice(0, 3),
+    [festivalTasks]
+  );
 
   return (
     <ScrollView
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.content}
     >
-      {/* Hero Festival Card */}
-      <View style={[styles.heroCard, { backgroundColor: accent }]}>
-        <View style={styles.heroBubbleLg} />
-        <View style={styles.heroBubbleSm} />
+      {/* PLANIVA Branded Hero Banner */}
+      <View style={[styles.heroCard, { backgroundColor: heroBg }]}>
+        <View style={[styles.glowOrbOne, { backgroundColor: `${accent}45` }]} />
+        <View style={styles.glowOrbTwo} />
+        <View style={styles.sparkleCorner}>
+          <Ionicons name="sparkles" size={18} color="rgba(253,224,71,0.55)" />
+        </View>
 
-        <View style={styles.heroTopRow}>
-          <View style={styles.heroPill}>
-            <Ionicons name="sparkles" size={12} color="#FFFFFF" />
-            <Text style={styles.heroPillText}>ACTIVE FEST</Text>
-          </View>
+        <View style={styles.heroTop}>
+          <PlanivaLogo
+            accentColor={accent}
+            textColor="#FFFFFF"
+            subtitleColor="rgba(255,255,255,0.78)"
+            size="lg"
+            showSubtitle
+            subtitleText="Your campus festival planner"
+            inverted
+          />
           <TouchableOpacity
             onPress={onOpenFestivals}
-            activeOpacity={0.8}
-            style={styles.heroSwitchBtn}
+            activeOpacity={0.82}
+            style={styles.manageBtn}
+            accessibilityLabel="Manage festivals"
           >
-            <Text style={styles.heroSwitchText}>Switch / Edit</Text>
-            <Ionicons name="chevron-forward" size={13} color="#FFFFFF" />
+            <Ionicons name="options-outline" size={17} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
 
-        <View style={styles.heroMain}>
-          <View style={styles.heroTextCol}>
-            <Text style={styles.heroTitle}>{activeFestival.name}</Text>
-            <Text style={styles.heroSubtitle} numberOfLines={1}>
-              {activeFestival.tagline}
-            </Text>
-            <View style={styles.heroMetaRow}>
-              <Ionicons
-                name="calendar-outline"
-                size={13}
-                color="rgba(255,255,255,0.9)"
-              />
-              <Text style={styles.heroMetaText}>
-                {formatShortDate(activeFestival.date)}
-              </Text>
-            </View>
-            <View style={styles.heroMetaRow}>
-              <Ionicons
-                name="location-outline"
-                size={13}
-                color="rgba(255,255,255,0.9)"
-              />
-              <Text style={styles.heroMetaText} numberOfLines={1}>
-                {activeFestival.campus}
-              </Text>
-            </View>
-          </View>
+        <Text style={styles.heroTagline}>
+          Plan schedules, rally your student team, and keep every fest on budget.
+        </Text>
 
-          <View style={styles.countdownBox}>
-            <Text style={styles.countdownValue}>{countdown.value}</Text>
-            <Text style={styles.countdownCaption}>{countdown.caption}</Text>
+        <View style={styles.heroPillRow}>
+          <View style={styles.heroStatPill}>
+            <Ionicons name="flame" size={13} color="#FDE047" />
+            <Text style={styles.heroStatText}>
+              {state.festivals.length}{' '}
+              {state.festivals.length === 1 ? 'Festival' : 'Festivals'}
+            </Text>
+          </View>
+          <View style={styles.heroStatPill}>
+            <Ionicons name="calendar" size={13} color="#93C5FD" />
+            <Text style={styles.heroStatText}>
+              {totalUpcomingAcrossAll} Upcoming{' '}
+              {totalUpcomingAcrossAll === 1 ? 'Event' : 'Events'}
+            </Text>
           </View>
         </View>
       </View>
 
-      {/* Quick Actions */}
+      {/* Festivals Horizontal Showcase */}
+      <View style={styles.sectionHeader}>
+        <View>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            Festivals
+          </Text>
+          <Text style={[styles.sectionSub, { color: colors.textSoft }]}>
+            Tap a card to switch your active fest
+          </Text>
+        </View>
+        <TouchableOpacity onPress={onOpenFestivals} activeOpacity={0.8}>
+          <Text style={[styles.seeAll, { color: accent }]}>Manage</Text>
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.festCarousel}
+      >
+        {state.festivals.map((fest) => {
+          const isActive = fest.id === activeFestival.id;
+          const festCountdown = formatCountdownLabel(fest.date);
+          const evCount = state.events.filter(
+            (e) => e.festivalId === fest.id
+          ).length;
+          const tList = state.tasks.filter((t) => t.festivalId === fest.id);
+          const tDone = tList.filter((t) => t.done).length;
+          const tPct =
+            tList.length > 0 ? Math.round((tDone / tList.length) * 100) : 0;
+
+          return (
+            <TouchableOpacity
+              key={fest.id}
+              activeOpacity={0.88}
+              onPress={() => setActiveFestival(fest.id)}
+              style={[
+                styles.festCard,
+                {
+                  backgroundColor: fest.accentColor,
+                  borderColor: isActive ? '#FFFFFF' : 'transparent',
+                  opacity: isActive ? 1 : 0.88,
+                },
+              ]}
+            >
+              <View style={styles.festBubbleLg} />
+              <View style={styles.festBubbleSm} />
+
+              <View style={styles.festTopRow}>
+                <View style={styles.countdownBadge}>
+                  <Text style={styles.countdownBadgeNum}>
+                    {festCountdown.value}
+                  </Text>
+                  <Text style={styles.countdownBadgeCap}>
+                    {festCountdown.caption}
+                  </Text>
+                </View>
+                {isActive ? (
+                  <View style={styles.activeBadge}>
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={13}
+                      color={fest.accentColor}
+                    />
+                    <Text
+                      style={[
+                        styles.activeBadgeText,
+                        { color: fest.accentColor },
+                      ]}
+                    >
+                      Active
+                    </Text>
+                  </View>
+                ) : (
+                  <View style={styles.switchHintBadge}>
+                    <Text style={styles.switchHintText}>Switch</Text>
+                  </View>
+                )}
+              </View>
+
+              <View style={styles.festMainInfo}>
+                <Text style={styles.festName} numberOfLines={1}>
+                  {fest.name}
+                </Text>
+                <Text style={styles.festTagline} numberOfLines={1}>
+                  {fest.tagline}
+                </Text>
+                <View style={styles.festMetaLine}>
+                  <Ionicons
+                    name="calendar-outline"
+                    size={12}
+                    color="rgba(255,255,255,0.9)"
+                  />
+                  <Text style={styles.festMetaText} numberOfLines={1}>
+                    {formatShortDate(fest.date)}
+                  </Text>
+                </View>
+                <View style={styles.festMetaLine}>
+                  <Ionicons
+                    name="location-outline"
+                    size={12}
+                    color="rgba(255,255,255,0.9)"
+                  />
+                  <Text style={styles.festMetaText} numberOfLines={1}>
+                    {fest.campus}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.festFooterRow}>
+                <View style={styles.festMiniStat}>
+                  <Text style={styles.festMiniText}>{evCount} events</Text>
+                </View>
+                <View style={styles.festMiniStat}>
+                  <Text style={styles.festMiniText}>{tPct}% ready</Text>
+                </View>
+                <View style={styles.festMiniStat}>
+                  <Text style={styles.festMiniText}>
+                    {formatCurrency(fest.budgetLimit, fest.currency)}
+                  </Text>
+                </View>
+              </View>
+            </TouchableOpacity>
+          );
+        })}
+
+        {/* Add New Festival Card */}
+        <TouchableOpacity
+          activeOpacity={0.82}
+          onPress={onOpenFestivals}
+          style={[
+            styles.addFestCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.addFestCircle,
+              { backgroundColor: `${accent}18` },
+            ]}
+          >
+            <Ionicons name="add" size={26} color={accent} />
+          </View>
+          <Text style={[styles.addFestTitle, { color: colors.text }]}>
+            New Festival
+          </Text>
+          <Text style={[styles.addFestSub, { color: colors.textSoft }]}>
+            Start another campus fest
+          </Text>
+        </TouchableOpacity>
+      </ScrollView>
+
+      {/* Active Festival Quick Actions */}
       <View style={styles.quickRow}>
         <TouchableOpacity
           activeOpacity={0.82}
@@ -131,7 +310,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           ]}
         >
           <View style={[styles.quickIcon, { backgroundColor: `${accent}1A` }]}>
-            <Ionicons name="calendar-outline" size={18} color={accent} />
+            <Ionicons name="calendar-outline" size={17} color={accent} />
           </View>
           <Text style={[styles.quickLabel, { color: colors.text }]}>
             + Event
@@ -147,14 +326,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           ]}
         >
           <View
-            style={[
-              styles.quickIcon,
-              { backgroundColor: colors.successSoft },
-            ]}
+            style={[styles.quickIcon, { backgroundColor: colors.successSoft }]}
           >
             <Ionicons
               name="checkmark-done-outline"
-              size={18}
+              size={17}
               color={colors.success}
             />
           </View>
@@ -172,12 +348,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           ]}
         >
           <View
-            style={[
-              styles.quickIcon,
-              { backgroundColor: colors.warningSoft },
-            ]}
+            style={[styles.quickIcon, { backgroundColor: colors.warningSoft }]}
           >
-            <Ionicons name="wallet-outline" size={18} color={colors.warning} />
+            <Ionicons name="wallet-outline" size={17} color={colors.warning} />
           </View>
           <Text style={[styles.quickLabel, { color: colors.text }]}>
             + Expense
@@ -185,83 +358,26 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </TouchableOpacity>
       </View>
 
-      {/* Snapshot Stats Grid */}
-      <View style={styles.statsGrid}>
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={() => onNavigate('schedule')}
-          style={[
-            styles.statCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <Text style={[styles.statLabel, { color: colors.textSoft }]}>
-            EVENTS
-          </Text>
-          <Text style={[styles.statBig, { color: colors.text }]}>
-            {festivalEvents.length}
-          </Text>
-          <Text style={[styles.statSub, { color: colors.textMuted }]}>
-            {festivalEvents.filter((e) => e.saved).length} starred
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={() => onNavigate('tasks')}
-          style={[
-            styles.statCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <Text style={[styles.statLabel, { color: colors.textSoft }]}>
-            TASKS DONE
-          </Text>
-          <Text style={[styles.statBig, { color: colors.text }]}>
-            {completedTasksCount}/{festivalTasks.length}
-          </Text>
-          <View style={styles.statProgress}>
-            <ProgressBar
-              progress={taskProgress}
-              trackColor={colors.surfaceAlt}
-              fillColor={colors.success}
-              height={6}
-            />
-          </View>
-        </TouchableOpacity>
-      </View>
-
-      {/* Budget Summary Strip */}
-      <TouchableOpacity
-        activeOpacity={0.88}
-        onPress={() => onNavigate('budget')}
+      {/* Active Festival Snapshot Card */}
+      <View
         style={[
-          styles.budgetCard,
+          styles.snapshotCard,
           { backgroundColor: colors.surface, borderColor: colors.border },
         ]}
       >
-        <View style={styles.budgetHeader}>
-          <View>
-            <Text style={[styles.statLabel, { color: colors.textSoft }]}>
-              BUDGET OVERVIEW
-            </Text>
-            <Text style={[styles.budgetMain, { color: colors.text }]}>
-              {formatCurrency(totalSpent, activeFestival.currency)}{' '}
-              <Text style={[styles.budgetOf, { color: colors.textSoft }]}>
-                of {formatCurrency(activeFestival.budgetLimit, activeFestival.currency)}
-              </Text>
+        <View style={styles.snapshotTop}>
+          <View style={styles.snapshotTitleWrap}>
+            <View
+              style={[styles.snapshotDot, { backgroundColor: accent }]}
+            />
+            <Text
+              style={[styles.snapshotTitle, { color: colors.text }]}
+              numberOfLines={1}
+            >
+              {activeFestival.name} Snapshot
             </Text>
           </View>
-          <View
-            style={[
-              styles.budgetPill,
-              {
-                backgroundColor: overBudget
-                  ? colors.dangerSoft
-                  : colors.successSoft,
-              },
-            ]}
-          >
+          <TouchableOpacity onPress={() => onNavigate('budget')}>
             <Text
               style={{
                 fontSize: 11,
@@ -273,47 +389,129 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 ? `${formatCurrency(Math.abs(remainingBudget), activeFestival.currency)} over`
                 : `${formatCurrency(remainingBudget, activeFestival.currency)} left`}
             </Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.metricsRow}>
+          <TouchableOpacity
+            style={styles.metricCol}
+            onPress={() => onNavigate('schedule')}
+          >
+            <Text style={[styles.metricNum, { color: colors.text }]}>
+              {festivalEvents.length}
+            </Text>
+            <Text style={[styles.metricLbl, { color: colors.textSoft }]}>
+              Events
+            </Text>
+          </TouchableOpacity>
+          <View
+            style={[styles.metricDivider, { backgroundColor: colors.border }]}
+          />
+          <TouchableOpacity
+            style={styles.metricCol}
+            onPress={() => onNavigate('tasks')}
+          >
+            <Text style={[styles.metricNum, { color: colors.text }]}>
+              {completedTasksCount}/{festivalTasks.length}
+            </Text>
+            <Text style={[styles.metricLbl, { color: colors.textSoft }]}>
+              Tasks Done
+            </Text>
+          </TouchableOpacity>
+          <View
+            style={[styles.metricDivider, { backgroundColor: colors.border }]}
+          />
+          <TouchableOpacity
+            style={styles.metricCol}
+            onPress={() => onNavigate('budget')}
+          >
+            <Text style={[styles.metricNum, { color: colors.text }]}>
+              {formatCurrency(totalSpent, activeFestival.currency)}
+            </Text>
+            <Text style={[styles.metricLbl, { color: colors.textSoft }]}>
+              Spent
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.barRow}>
+          <View style={styles.barCol}>
+            <Text style={[styles.barLabel, { color: colors.textSoft }]}>
+              Readiness {Math.round(taskProgress * 100)}%
+            </Text>
+            <ProgressBar
+              progress={taskProgress}
+              trackColor={colors.surfaceAlt}
+              fillColor={colors.success}
+              height={6}
+            />
+          </View>
+          <View style={styles.barCol}>
+            <Text style={[styles.barLabel, { color: colors.textSoft }]}>
+              Budget {Math.round(budgetProgress * 100)}%
+            </Text>
+            <ProgressBar
+              progress={budgetProgress}
+              trackColor={colors.surfaceAlt}
+              fillColor={overBudget ? colors.danger : accent}
+              height={6}
+            />
           </View>
         </View>
-        <ProgressBar
-          progress={budgetProgress}
-          trackColor={colors.surfaceAlt}
-          fillColor={overBudget ? colors.danger : accent}
-          height={8}
-        />
-      </TouchableOpacity>
+      </View>
 
-      {/* Upcoming Schedule Preview */}
+      {/* Upcoming Events Showcase */}
       <View style={styles.sectionHeader}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>
-          Coming Up Next
-        </Text>
-        <TouchableOpacity onPress={() => onNavigate('schedule')}>
+        <View>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            Upcoming Events
+          </Text>
+          <Text style={[styles.sectionSub, { color: colors.textSoft }]}>
+            {activeFestival.name} lineup & highlights
+          </Text>
+        </View>
+        <TouchableOpacity
+          onPress={() => onNavigate('schedule')}
+          activeOpacity={0.8}
+        >
           <Text style={[styles.seeAll, { color: accent }]}>See all</Text>
         </TouchableOpacity>
       </View>
 
-      {previewEvents.length === 0 ? (
-        <View
-          style={[
-            styles.emptyInline,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <Text style={[styles.emptyInlineText, { color: colors.textMuted }]}>
-            No events planned yet. Tap + Event to start your lineup.
-          </Text>
-        </View>
+      {festivalEvents.length > 0 && (
+        <FilterChips
+          options={dayFilterOptions}
+          selected={effectiveFilter}
+          onSelect={setEventFilter}
+        />
+      )}
+
+      {upcomingEvents.length === 0 ? (
+        <EmptyState
+          icon="calendar-outline"
+          title={
+            festivalEvents.length === 0
+              ? 'No upcoming events yet'
+              : 'No events in this filter'
+          }
+          subtitle={
+            festivalEvents.length === 0
+              ? `Add concerts, talks, sports, or food stalls for ${activeFestival.name}.`
+              : 'Switch back to All to see the full lineup.'
+          }
+          actionLabel="Add Event"
+          onAction={onQuickAddEvent}
+        />
       ) : (
         <View style={styles.listGap}>
-          {previewEvents.map((ev) => {
+          {upcomingEvents.map((ev) => {
             const meta = EVENT_CATEGORY_META[ev.category];
             const chipBg =
               state.themeMode === 'dark' ? meta.bgDark : meta.bgLight;
             return (
               <TouchableOpacity
                 key={ev.id}
-                activeOpacity={0.85}
+                activeOpacity={0.86}
                 onPress={() => onEditEvent(ev)}
                 style={[
                   styles.eventCard,
@@ -323,7 +521,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   },
                 ]}
               >
-                <View style={[styles.eventIcon, { backgroundColor: chipBg }]}>
+                {/* Time & Day Tile */}
+                <View style={[styles.timeTile, { backgroundColor: chipBg }]}>
+                  <Text
+                    style={[styles.timeTileDay, { color: meta.color }]}
+                    numberOfLines={1}
+                  >
+                    {ev.day}
+                  </Text>
                   <Ionicons
                     name={
                       meta.icon as React.ComponentProps<typeof Ionicons>['name']
@@ -331,28 +536,79 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     size={18}
                     color={meta.color}
                   />
+                  <Text
+                    style={[styles.timeTileHour, { color: colors.text }]}
+                    numberOfLines={1}
+                  >
+                    {ev.time}
+                  </Text>
                 </View>
+
                 <View style={styles.eventInfo}>
+                  <View style={styles.eventBadgeRow}>
+                    <View
+                      style={[
+                        styles.eventCatTag,
+                        { backgroundColor: chipBg },
+                      ]}
+                    >
+                      <Text
+                        style={[styles.eventCatText, { color: meta.color }]}
+                      >
+                        {ev.category}
+                      </Text>
+                    </View>
+                  </View>
+
                   <Text
                     style={[styles.eventTitle, { color: colors.text }]}
                     numberOfLines={1}
                   >
                     {ev.title}
                   </Text>
-                  <Text
-                    style={[styles.eventMeta, { color: colors.textMuted }]}
-                    numberOfLines={1}
-                  >
-                    {ev.day} • {ev.time} • {ev.venue}
-                  </Text>
+
+                  <View style={styles.eventVenueRow}>
+                    <Ionicons
+                      name="location-outline"
+                      size={12}
+                      color={colors.textSoft}
+                    />
+                    <Text
+                      style={[styles.eventVenue, { color: colors.textMuted }]}
+                      numberOfLines={1}
+                    >
+                      {ev.venue}
+                    </Text>
+                  </View>
+
+                  {ev.notes ? (
+                    <Text
+                      style={[styles.eventNotes, { color: colors.textSoft }]}
+                      numberOfLines={1}
+                    >
+                      {ev.notes}
+                    </Text>
+                  ) : null}
                 </View>
+
                 <TouchableOpacity
                   onPress={() => toggleEventSaved(ev.id)}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  style={[
+                    styles.starBtn,
+                    {
+                      backgroundColor: ev.saved
+                        ? colors.warningSoft
+                        : colors.surfaceAlt,
+                    },
+                  ]}
+                  accessibilityLabel={
+                    ev.saved ? 'Remove from starred' : 'Star event'
+                  }
                 >
                   <Ionicons
                     name={ev.saved ? 'star' : 'star-outline'}
-                    size={19}
+                    size={17}
                     color={ev.saved ? colors.warning : colors.textSoft}
                   />
                 </TouchableOpacity>
@@ -365,10 +621,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       {/* Priority Tasks Preview */}
       <View style={styles.sectionHeader}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>
-          Up Next on Checklist
+          Team Checklist
         </Text>
         <TouchableOpacity onPress={() => onNavigate('tasks')}>
-          <Text style={[styles.seeAll, { color: accent }]}>See all</Text>
+          <Text style={[styles.seeAll, { color: accent }]}>Open list</Text>
         </TouchableOpacity>
       </View>
 
@@ -379,6 +635,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             { backgroundColor: colors.surface, borderColor: colors.border },
           ]}
         >
+          <Ionicons
+            name="checkmark-circle"
+            size={20}
+            color={colors.success}
+          />
           <Text style={[styles.emptyInlineText, { color: colors.success }]}>
             All tasks complete! Your team is fest-ready.
           </Text>
@@ -404,10 +665,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               >
                 <TouchableOpacity
                   onPress={() => toggleTaskDone(task.id)}
-                  style={[
-                    styles.checkCircle,
-                    { borderColor: colors.border },
-                  ]}
+                  style={[styles.checkCircle, { borderColor: colors.border }]}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
                   {task.done && (
@@ -425,7 +683,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   >
                     {task.title}
                   </Text>
-                  <Text style={[styles.eventMeta, { color: colors.textSoft }]}>
+                  <Text style={[styles.taskMeta, { color: colors.textSoft }]}>
                     {task.assignee} • {task.dueLabel}
                   </Text>
                 </View>
@@ -452,8 +710,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 18,
-    paddingTop: 6,
-    paddingBottom: 28,
+    paddingTop: 4,
+    paddingBottom: 30,
     gap: 14,
   },
   heroCard: {
@@ -461,106 +719,241 @@ const styles = StyleSheet.create({
     padding: 20,
     overflow: 'hidden',
     position: 'relative',
+    gap: 12,
   },
-  heroBubbleLg: {
+  glowOrbOne: {
     position: 'absolute',
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    top: -45,
-    right: -35,
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    top: -60,
+    right: -45,
   },
-  heroBubbleSm: {
+  glowOrbTwo: {
     position: 'absolute',
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    bottom: -24,
-    left: 20,
+    width: 110,
+    height: 110,
+    borderRadius: 55,
+    backgroundColor: 'rgba(124, 58, 237, 0.28)',
+    bottom: -45,
+    left: -25,
   },
-  heroTopRow: {
+  sparkleCorner: {
+    position: 'absolute',
+    bottom: 14,
+    right: 16,
+  },
+  heroTop: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 14,
+    gap: 12,
   },
-  heroPill: {
+  manageBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroTagline: {
+    color: 'rgba(255,255,255,0.86)',
+    fontSize: 13,
+    lineHeight: 19,
+    maxWidth: 310,
+  },
+  heroPillRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 2,
+  },
+  heroStatPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    gap: 6,
+    backgroundColor: 'rgba(255,255,255,0.13)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
+    paddingHorizontal: 11,
+    paddingVertical: 6,
     borderRadius: 999,
   },
-  heroPillText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.6,
-  },
-  heroSwitchBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    paddingVertical: 3,
-  },
-  heroSwitchText: {
+  heroStatText: {
     color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '700',
   },
-  heroMain: {
+  sectionHeader: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'flex-end',
+    marginTop: 4,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    letterSpacing: -0.2,
+  },
+  sectionSub: {
+    fontSize: 12,
+    marginTop: 1,
+  },
+  seeAll: {
+    fontSize: 13,
+    fontWeight: '700',
+    paddingBottom: 2,
+  },
+  festCarousel: {
+    gap: 12,
+    paddingRight: 10,
+  },
+  festCard: {
+    width: 248,
+    borderRadius: 22,
+    padding: 16,
+    borderWidth: 2,
+    overflow: 'hidden',
+    position: 'relative',
     justifyContent: 'space-between',
     gap: 12,
   },
-  heroTextCol: {
-    flex: 1,
-    gap: 4,
+  festBubbleLg: {
+    position: 'absolute',
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    top: -42,
+    right: -32,
   },
-  heroTitle: {
-    color: '#FFFFFF',
-    fontSize: 24,
-    fontWeight: '800',
-    letterSpacing: -0.3,
+  festBubbleSm: {
+    position: 'absolute',
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    bottom: -24,
+    left: -14,
   },
-  heroSubtitle: {
-    color: 'rgba(255,255,255,0.9)',
-    fontSize: 13,
-    marginBottom: 4,
-  },
-  heroMetaRow: {
+  festTopRow: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
   },
-  heroMetaText: {
-    color: 'rgba(255,255,255,0.92)',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  countdownBox: {
+  countdownBadge: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 4,
     backgroundColor: 'rgba(255,255,255,0.22)',
-    borderRadius: 18,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    alignItems: 'center',
-    minWidth: 82,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
   },
-  countdownValue: {
+  countdownBadgeNum: {
     color: '#FFFFFF',
-    fontSize: 24,
+    fontSize: 14,
     fontWeight: '900',
   },
-  countdownCaption: {
+  countdownBadgeCap: {
     color: 'rgba(255,255,255,0.92)',
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  activeBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  activeBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  switchHintBadge: {
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  switchHintText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  festMainInfo: {
+    gap: 3,
+  },
+  festName: {
+    color: '#FFFFFF',
+    fontSize: 19,
+    fontWeight: '800',
+    letterSpacing: -0.2,
+  },
+  festTagline: {
+    color: 'rgba(255,255,255,0.88)',
+    fontSize: 12,
+    marginBottom: 4,
+  },
+  festMetaLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  festMetaText: {
+    color: 'rgba(255,255,255,0.94)',
     fontSize: 11,
     fontWeight: '600',
-    marginTop: 1,
+    flex: 1,
+  },
+  festFooterRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  festMiniStat: {
+    backgroundColor: 'rgba(0,0,0,0.14)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  festMiniText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  addFestCard: {
+    width: 146,
+    borderRadius: 22,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    padding: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  addFestCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addFestTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  addFestSub: {
+    fontSize: 11,
+    textAlign: 'center',
+    lineHeight: 15,
   },
   quickRow: {
     flexDirection: 'row',
@@ -588,102 +981,137 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
-  statsGrid: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  statCard: {
-    flex: 1,
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 15,
-    gap: 4,
-  },
-  statLabel: {
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.6,
-  },
-  statBig: {
-    fontSize: 26,
-    fontWeight: '800',
-    marginTop: 2,
-  },
-  statSub: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  statProgress: {
-    marginTop: 6,
-  },
-  budgetCard: {
-    borderRadius: 18,
+  snapshotCard: {
+    borderRadius: 20,
     borderWidth: 1,
     padding: 16,
     gap: 12,
   },
-  budgetHeader: {
+  snapshotTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
   },
-  budgetMain: {
-    fontSize: 20,
+  snapshotTitleWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    flex: 1,
+  },
+  snapshotDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  snapshotTitle: {
+    fontSize: 14,
     fontWeight: '800',
-    marginTop: 2,
+    flexShrink: 1,
   },
-  budgetOf: {
-    fontSize: 13,
+  metricsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  metricCol: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 2,
+  },
+  metricDivider: {
+    width: 1,
+    height: 30,
+  },
+  metricNum: {
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  metricLbl: {
+    fontSize: 11,
     fontWeight: '600',
   },
-  budgetPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-  },
-  sectionHeader: {
+  barRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 4,
+    gap: 12,
   },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '800',
+  barCol: {
+    flex: 1,
+    gap: 5,
   },
-  seeAll: {
-    fontSize: 13,
-    fontWeight: '700',
+  barLabel: {
+    fontSize: 11,
+    fontWeight: '600',
   },
   listGap: {
-    gap: 9,
+    gap: 10,
   },
   eventCard: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderRadius: 16,
-    padding: 13,
+    borderRadius: 18,
+    padding: 12,
     gap: 12,
   },
-  eventIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+  timeTile: {
+    width: 68,
+    borderRadius: 14,
+    paddingVertical: 8,
+    paddingHorizontal: 6,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 3,
+  },
+  timeTileDay: {
+    fontSize: 10,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
+  },
+  timeTileHour: {
+    fontSize: 10,
+    fontWeight: '700',
   },
   eventInfo: {
     flex: 1,
-    gap: 2,
+    gap: 3,
   },
-  eventTitle: {
-    fontSize: 14,
+  eventBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  eventCatTag: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  eventCatText: {
+    fontSize: 10,
     fontWeight: '700',
   },
-  eventMeta: {
+  eventTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  eventVenueRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  eventVenue: {
     fontSize: 12,
+    fontWeight: '500',
+    flex: 1,
+  },
+  eventNotes: {
+    fontSize: 11,
+  },
+  starBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   taskCard: {
     flexDirection: 'row',
@@ -709,6 +1137,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
   },
+  taskMeta: {
+    fontSize: 12,
+  },
   priorityTag: {
     paddingHorizontal: 9,
     paddingVertical: 4,
@@ -718,10 +1149,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 16,
     padding: 16,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
   },
   emptyInlineText: {
     fontSize: 13,
+    fontWeight: '600',
     textAlign: 'center',
   },
 });

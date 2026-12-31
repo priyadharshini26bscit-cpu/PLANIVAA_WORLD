@@ -17,6 +17,7 @@ import { BottomTabs } from './src/components/BottomTabs';
 import { EventModal } from './src/components/EventModal';
 import { ExpenseModal } from './src/components/ExpenseModal';
 import { FestivalModal } from './src/components/FestivalModal';
+import { PlanivaLogo } from './src/components/PlanivaLogo';
 import { TaskModal } from './src/components/TaskModal';
 import { BudgetScreen } from './src/screens/BudgetScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
@@ -105,12 +106,11 @@ function PlanivaShell() {
           ]}
         >
           <View style={styles.brandRow}>
-            <View style={[styles.logoBadge, { backgroundColor: accent }]}>
-              <Ionicons name="sparkles" size={16} color="#FFFFFF" />
-            </View>
-            <Text style={[styles.brandName, { color: colors.text }]}>
-              Planiva
-            </Text>
+            <PlanivaLogo
+              accentColor={accent}
+              textColor={colors.text}
+              size="sm"
+            />
           </View>
 
           <View style={styles.headerActions}>
@@ -266,19 +266,6 @@ const styles = StyleSheet.create({
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-  },
-  logoBadge: {
-    width: 30,
-    height: 30,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  brandName: {
-    fontSize: 19,
-    fontWeight: '900',
-    letterSpacing: -0.3,
   },
   headerActions: {
     flexDirection: 'row',
