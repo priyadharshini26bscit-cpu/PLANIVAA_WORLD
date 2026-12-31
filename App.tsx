@@ -35,6 +35,7 @@ import { CalendarScreen } from './src/screens/CalendarScreen';
 import { DashboardScreen } from './src/screens/DashboardScreen';
 import { FestivalDetailsScreen } from './src/screens/FestivalDetailsScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
+import { ProfileScreen } from './src/screens/ProfileScreen';
 import { ScheduleScreen } from './src/screens/ScheduleScreen';
 import { TasksScreen } from './src/screens/TasksScreen';
 import { PlanivaProvider, usePlaniva } from './src/store';
@@ -66,6 +67,7 @@ function PlanivaShell() {
     null
   );
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportScopeId, setReportScopeId] = useState<string | 'all'>('all');
   const [activitiesOpen, setActivitiesOpen] = useState(false);
@@ -374,6 +376,35 @@ function PlanivaShell() {
     );
   }
 
+  if (profileOpen) {
+    return (
+      <View style={[styles.outer, { backgroundColor: colors.background }]}>
+        <StatusBar style={state.themeMode === 'dark' ? 'light' : 'dark'} />
+        <ProfileScreen
+          onBack={() => setProfileOpen(false)}
+          onSaved={showToast}
+        />
+        {toastMessage && (
+          <View
+            pointerEvents="none"
+            style={[
+              styles.toast,
+              {
+                backgroundColor: colors.text,
+                bottom: Math.max(insets.bottom + 18, 22),
+              },
+            ]}
+          >
+            <Ionicons name="checkmark-circle" size={16} color="#34D399" />
+            <Text style={[styles.toastText, { color: colors.background }]}>
+              {toastMessage}
+            </Text>
+          </View>
+        )}
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.outer, { backgroundColor: colors.background }]}>
       <StatusBar style={state.themeMode === 'dark' ? 'light' : 'dark'} />
@@ -483,13 +514,13 @@ function PlanivaShell() {
             </TouchableOpacity>
 
             <TouchableOpacity
-              onPress={() => setAccountModalOpen(true)}
+              onPress={() => setProfileOpen(true)}
               activeOpacity={0.82}
               style={[
                 styles.avatarBtn,
                 { backgroundColor: accent },
               ]}
-              accessibilityLabel="Open account menu"
+              accessibilityLabel="Open personal profile"
             >
               <Text style={styles.avatarBtnText}>{userInitial}</Text>
             </TouchableOpacity>

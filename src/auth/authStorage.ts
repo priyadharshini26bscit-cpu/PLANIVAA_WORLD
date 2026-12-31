@@ -8,6 +8,9 @@ export interface StoredAccount {
   email: string;
   salt: string;
   passwordHash: string;
+  college?: string;
+  role?: string;
+  bio?: string;
   createdAt: string;
 }
 
@@ -15,6 +18,9 @@ export interface AuthSession {
   userId: string;
   email: string;
   name: string;
+  college?: string;
+  role?: string;
+  bio?: string;
   signedInAt: string;
 }
 
@@ -79,6 +85,9 @@ export async function loadSession(): Promise<AuthSession | null> {
       userId: parsed.userId,
       email: parsed.email,
       name: parsed.name,
+      college: parsed.college,
+      role: parsed.role,
+      bio: parsed.bio,
       signedInAt: parsed.signedInAt ?? new Date().toISOString(),
     };
   } catch {

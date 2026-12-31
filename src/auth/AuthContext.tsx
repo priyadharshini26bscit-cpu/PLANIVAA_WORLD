@@ -33,6 +33,14 @@ export interface AuthResult {
   error?: string;
 }
 
+export interface ProfileUpdates {
+  name: string;
+  email: string;
+  college?: string;
+  role?: string;
+  bio?: string;
+}
+
 interface AuthContextValue {
   user: AuthSession | null;
   authHydrated: boolean;
@@ -44,6 +52,7 @@ interface AuthContextValue {
     password: string
   ) => Promise<AuthResult>;
   login: (email: string, password: string) => Promise<AuthResult>;
+  updateProfile: (updates: ProfileUpdates) => Promise<AuthResult>;
   logout: () => Promise<void>;
 }
 
@@ -216,6 +225,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         userId: match.id,
         email: match.email,
         name: match.name,
+        college: match.college,
+        role: match.role,
+        bio: match.bio,
         signedInAt: new Date().toISOString(),
       };
       await saveSession(session);
@@ -226,6 +238,55 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       return { ok: true };
     },
     [failedAttempts, lockoutUntil]
+  );
+
+  const updateProfile = useCallback(
+    async (updates: ProfileUpdates): Promise<AuthResult> => {
+      if (!user) return { ok: false, error: 'Not signed in.' };
+
+      const trimmedName = updates.name.trim();
+      const cleanEmail = normalizeEmail(updates.email);
+
+      if (trimmedName.length < 2) {
+        return { ok: false, error: 'Name must be at least 2 characters.' };
+      }
+      if (!isValidEmail(cleanEmail)) {
+        return { ok: false, error: 'Please enter a valid email address.' };
+      }
+
+      const accounts = await loadAccounts();
+      const conflict = accounts.some(
+        (a) => a.id !== user.userId && a.email === cleanEmail
+      );
+      if (conflict) {
+        return {
+          ok: false,
+          error: 'Another account already uses that email address.',
+        };
+      }
+
+      const updatedFields = {
+        name: trimmedName,
+        email: cleanEmail,
+        college: updates.college?.trim() || undefined,
+        role: updates.role?.trim() || undefined,
+        bio: updates.bio?.trim() || undefined,
+      };
+
+      const nextAccounts = accounts.map((a) =>
+        a.id === user.userId ? { ...a, ...updatedFields } : a
+      );
+      await saveAccounts(nextAccounts);
+
+      const nextSession: AuthSession = {
+        ...user,
+        ...updatedFields,
+      };
+      await saveSession(nextSession);
+      setUser(nextSession);
+      return { ok: true };
+    },
+    [user]
   );
 
   const logout = useCallback(async () => {
@@ -241,6 +302,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       hasRegisteredAccounts,
       register,
       login,
+      updateProfile,
       logout,
     }),
     [
@@ -250,6 +312,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       hasRegisteredAccounts,
       register,
       login,
+      updateProfile,
       logout,
     ]
   );
