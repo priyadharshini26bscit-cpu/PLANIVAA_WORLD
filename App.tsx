@@ -13,12 +13,15 @@ import {
   SafeAreaProvider,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
+import { AuthProvider, useAuth } from './src/auth/AuthContext';
+import { AccountModal } from './src/components/AccountModal';
 import { BottomTabs } from './src/components/BottomTabs';
 import { EventModal } from './src/components/EventModal';
 import { ExpenseModal } from './src/components/ExpenseModal';
 import { FestivalModal } from './src/components/FestivalModal';
 import { PlanivaLogo } from './src/components/PlanivaLogo';
 import { TaskModal } from './src/components/TaskModal';
+import { AuthScreen } from './src/screens/AuthScreen';
 import { BudgetScreen } from './src/screens/BudgetScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { ScheduleScreen } from './src/screens/ScheduleScreen';
@@ -29,10 +32,12 @@ import { Expense, FestEvent, FestTask, TabKey } from './src/types';
 function PlanivaShell() {
   const insets = useSafeAreaInsets();
   const { state, colors, activeFestival, toggleTheme } = usePlaniva();
+  const { user, authHydrated } = useAuth();
   const accent = activeFestival.accentColor || colors.primary;
 
   const [activeTab, setActiveTab] = useState<TabKey>('home');
   const [festModalOpen, setFestModalOpen] = useState(false);
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
 
   const [eventModalOpen, setEventModalOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<FestEvent | null>(null);
@@ -73,7 +78,7 @@ function PlanivaShell() {
     setExpenseModalOpen(true);
   };
 
-  if (!state.hydrated) {
+  if (!state.hydrated || !authHydrated) {
     return (
       <View
         style={[
@@ -88,6 +93,17 @@ function PlanivaShell() {
       </View>
     );
   }
+
+  if (!user) {
+    return (
+      <>
+        <StatusBar style={state.themeMode === 'dark' ? 'light' : 'dark'} />
+        <AuthScreen />
+      </>
+    );
+  }
+
+  const userInitial = user.name.trim()[0]?.toUpperCase() ?? 'S';
 
   return (
     <View style={[styles.outer, { backgroundColor: colors.background }]}>
@@ -160,6 +176,18 @@ function PlanivaShell() {
                 color={colors.text}
               />
             </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => setAccountModalOpen(true)}
+              activeOpacity={0.82}
+              style={[
+                styles.avatarBtn,
+                { backgroundColor: accent },
+              ]}
+              accessibilityLabel="Open account menu"
+            >
+              <Text style={styles.avatarBtnText}>{userInitial}</Text>
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -221,6 +249,10 @@ function PlanivaShell() {
         editingExpense={editingExpense}
         onClose={() => setExpenseModalOpen(false)}
       />
+      <AccountModal
+        visible={accountModalOpen}
+        onClose={() => setAccountModalOpen(false)}
+      />
     </View>
   );
 }
@@ -229,7 +261,9 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <PlanivaProvider>
-        <PlanivaShell />
+        <AuthProvider>
+          <PlanivaShell />
+        </AuthProvider>
       </PlanivaProvider>
     </SafeAreaProvider>
   );
@@ -300,6 +334,18 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  avatarBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarBtnText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
   },
   screenArea: {
     flex: 1,
