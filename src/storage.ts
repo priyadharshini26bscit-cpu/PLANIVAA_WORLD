@@ -1,10 +1,20 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
+  AppSettings,
   FESTIVAL_CATEGORIES,
   Festival,
   FestivalCategory,
   PlanivaState,
 } from './types';
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  taskAlertsEnabled: true,
+  milestoneAlertsEnabled: true,
+  festivalAlertsEnabled: true,
+  toastFeedbackEnabled: true,
+  showNameInGreetings: true,
+  hideEmailOnCards: false,
+};
 
 const STORAGE_KEY = 'planiva_state_v1';
 
@@ -49,6 +59,10 @@ export async function loadPlanivaState(): Promise<PlanivaState | null> {
       readAlertIds: Array.isArray(parsed.readAlertIds)
         ? parsed.readAlertIds
         : [],
+      settings: {
+        ...DEFAULT_SETTINGS,
+        ...(parsed.settings ?? {}),
+      },
     };
   } catch {
     return null;

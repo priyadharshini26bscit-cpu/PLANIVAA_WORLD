@@ -10,6 +10,7 @@ import { buildSeedState } from './seedData';
 import { loadPlanivaState, savePlanivaState } from './storage';
 import { getThemeColors, ThemeColors } from './theme';
 import {
+  AppSettings,
   CustomReminder,
   Expense,
   Festival,
@@ -59,7 +60,9 @@ type Action =
   | { type: 'ADD_REMINDER'; payload: Omit<CustomReminder, 'id'> }
   | { type: 'TOGGLE_REMINDER_DONE'; payload: string }
   | { type: 'DELETE_REMINDER'; payload: string }
-  | { type: 'MARK_ALERTS_READ'; payload: string[] };
+  | { type: 'MARK_ALERTS_READ'; payload: string[] }
+  | { type: 'CLEAR_READ_ALERTS' }
+  | { type: 'UPDATE_SETTINGS'; payload: Partial<AppSettings> };
 
 const initialSeed = buildSeedState();
 const initialState: PlanivaState = {
@@ -287,6 +290,15 @@ function reducer(state: PlanivaState, action: Action): PlanivaState {
       return { ...state, readAlertIds: merged };
     }
 
+    case 'CLEAR_READ_ALERTS':
+      return { ...state, readAlertIds: [] };
+
+    case 'UPDATE_SETTINGS':
+      return {
+        ...state,
+        settings: { ...state.settings, ...action.payload },
+      };
+
     default:
       return state;
   }
@@ -337,6 +349,8 @@ interface PlanivaContextValue {
   toggleReminderDone: (id: string) => void;
   deleteReminder: (id: string) => void;
   markAlertsRead: (ids: string[]) => void;
+  clearReadAlerts: () => void;
+  updateSettings: (updates: Partial<AppSettings>) => void;
 }
 
 const PlanivaContext = createContext<PlanivaContextValue | null>(null);
@@ -535,6 +549,14 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
     dispatch({ type: 'MARK_ALERTS_READ', payload: ids });
   }, []);
 
+  const clearReadAlerts = useCallback(() => {
+    dispatch({ type: 'CLEAR_READ_ALERTS' });
+  }, []);
+
+  const updateSettings = useCallback((updates: Partial<AppSettings>) => {
+    dispatch({ type: 'UPDATE_SETTINGS', payload: updates });
+  }, []);
+
   const value = useMemo<PlanivaContextValue>(
     () => ({
       state,
@@ -574,6 +596,8 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
       toggleReminderDone,
       deleteReminder,
       markAlertsRead,
+      clearReadAlerts,
+      updateSettings,
     }),
     [
       state,
@@ -613,6 +637,8 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
       toggleReminderDone,
       deleteReminder,
       markAlertsRead,
+      clearReadAlerts,
+      updateSettings,
     ]
   );
 

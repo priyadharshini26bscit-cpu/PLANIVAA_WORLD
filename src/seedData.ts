@@ -533,5 +533,13 @@ export function buildSeedState(): PlanivaState {
       },
     ],
     readAlertIds: [],
+    settings: {
+      taskAlertsEnabled: true,
+      milestoneAlertsEnabled: true,
+      festivalAlertsEnabled: true,
+      toastFeedbackEnabled: true,
+      showNameInGreetings: true,
+      hideEmailOnCards: false,
+    },
   };
 }

@@ -91,7 +91,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   } = usePlaniva();
   const { user } = useAuth();
 
-  const firstName = user?.name.trim().split(/\s+/)[0] ?? '';
+  const firstName = state.settings.showNameInGreetings
+    ? user?.name.trim().split(/\s+/)[0] ?? ''
+    : '';
 
   const [eventFilter, setEventFilter] = useState<string>('All');
   const [festQuery, setFestQuery] = useState('');

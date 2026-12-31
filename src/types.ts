@@ -103,6 +103,15 @@ export interface CustomReminder {
   done: boolean;
 }
 
+export interface AppSettings {
+  taskAlertsEnabled: boolean;
+  milestoneAlertsEnabled: boolean;
+  festivalAlertsEnabled: boolean;
+  toastFeedbackEnabled: boolean;
+  showNameInGreetings: boolean;
+  hideEmailOnCards: boolean;
+}
+
 export interface PlanivaState {
   hydrated: boolean;
   themeMode: ThemeMode;
@@ -114,6 +123,7 @@ export interface PlanivaState {
   milestones: Milestone[];
   reminders: CustomReminder[];
   readAlertIds: string[];
+  settings: AppSettings;
 }
 
 export const FESTIVAL_CATEGORIES: FestivalCategory[] = [

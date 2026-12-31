@@ -91,7 +91,9 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
 
   const accent = activeFestival.accentColor || colors.primary;
   const heroBg = state.themeMode === 'dark' ? '#251F4E' : '#1E1B4B';
-  const firstName = user?.name.trim().split(/\s+/)[0] ?? '';
+  const firstName = state.settings.showNameInGreetings
+    ? user?.name.trim().split(/\s+/)[0] ?? ''
+    : '';
 
   const [scope, setScope] = useState<ScopeMode>('all');
   const [taskFilter, setTaskFilter] = useState<TaskStatusFilter>('All');

@@ -17,11 +17,13 @@ import { usePlaniva } from '../store';
 
 interface ProfileScreenProps {
   onBack: () => void;
+  onOpenSettings: () => void;
   onSaved: (message: string) => void;
 }
 
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onBack,
+  onOpenSettings,
   onSaved,
 }) => {
   const insets = useSafeAreaInsets();
@@ -120,21 +122,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </Text>
             </View>
             <TouchableOpacity
-              onPress={toggleTheme}
+              onPress={onOpenSettings}
               activeOpacity={0.82}
               style={[
                 styles.backBtn,
                 { backgroundColor: colors.surface, borderColor: colors.border },
               ]}
-              accessibilityLabel="Toggle dark mode"
+              accessibilityLabel="Open application settings"
             >
-              <Ionicons
-                name={
-                  state.themeMode === 'dark' ? 'sunny-outline' : 'moon-outline'
-                }
-                size={18}
-                color={colors.text}
-              />
+              <Ionicons name="settings-outline" size={18} color={colors.text} />
             </TouchableOpacity>
           </View>
 
@@ -156,7 +152,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 {name.trim() || user.name}
               </Text>
               <Text style={styles.heroEmail} numberOfLines={1}>
-                {email.trim() || user.email}
+                {state.settings.hideEmailOnCards
+                  ? (() => {
+                      const raw = email.trim() || user.email;
+                      const [local, domain] = raw.split('@');
+                      if (!domain) return raw;
+                      return `${local.slice(0, 2)}••••@${domain}`;
+                    })()
+                  : email.trim() || user.email}
               </Text>
               <View style={styles.heroPills}>
                 {role.trim() ? (

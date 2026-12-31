@@ -17,7 +17,8 @@ export function buildSmartAlerts(state: PlanivaState): SmartAlert[] {
   const readSet = new Set(state.readAlertIds);
   const alerts: SmartAlert[] = [];
 
-  for (const task of state.tasks) {
+  if (state.settings.taskAlertsEnabled) {
+    for (const task of state.tasks) {
     if (task.done || !task.dueDate) continue;
     const days = getDaysUntil(task.dueDate);
     if (days > 7) continue;
@@ -43,8 +44,10 @@ export function buildSmartAlerts(state: PlanivaState): SmartAlert[] {
       read: readSet.has(id),
     });
   }
+  }
 
-  for (const ms of state.milestones) {
+  if (state.settings.milestoneAlertsEnabled) {
+    for (const ms of state.milestones) {
     if (ms.status === 'Completed') continue;
     const days = getDaysUntil(ms.targetDate);
     if (days > 7) continue;
@@ -68,8 +71,10 @@ export function buildSmartAlerts(state: PlanivaState): SmartAlert[] {
       read: readSet.has(id),
     });
   }
+  }
 
-  for (const fest of state.festivals) {
+  if (state.settings.festivalAlertsEnabled) {
+    for (const fest of state.festivals) {
     const days = getDaysUntil(fest.date);
     if (days < 0 || days > 14) continue;
     const id = `alert_fest_${fest.id}_${fest.date}`;
@@ -88,6 +93,7 @@ export function buildSmartAlerts(state: PlanivaState): SmartAlert[] {
       entityId: fest.id,
       read: readSet.has(id),
     });
+  }
   }
 
   return alerts.sort((a, b) => a.daysLeft - b.daysLeft);
