@@ -20,6 +20,7 @@ import { EventModal } from './src/components/EventModal';
 import { ExpenseModal } from './src/components/ExpenseModal';
 import { FestivalInfoModal } from './src/components/FestivalInfoModal';
 import { FestivalModal } from './src/components/FestivalModal';
+import { MilestoneModal } from './src/components/MilestoneModal';
 import { PlanivaLogo } from './src/components/PlanivaLogo';
 import { TaskModal } from './src/components/TaskModal';
 import { AuthScreen } from './src/screens/AuthScreen';
@@ -36,6 +37,7 @@ import {
   FestivalCategory,
   FestEvent,
   FestTask,
+  Milestone,
   TabKey,
 } from './src/types';
 
@@ -69,6 +71,14 @@ function PlanivaShell() {
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
 
+  const [milestoneModalOpen, setMilestoneModalOpen] = useState(false);
+  const [editingMilestone, setEditingMilestone] = useState<Milestone | null>(
+    null
+  );
+  const [milestoneFestId, setMilestoneFestId] = useState<string | undefined>(
+    undefined
+  );
+
   const openAddEvent = () => {
     setEditingEvent(null);
     setEventModalOpen(true);
@@ -97,6 +107,18 @@ function PlanivaShell() {
   const openEditExpense = (expense: Expense) => {
     setEditingExpense(expense);
     setExpenseModalOpen(true);
+  };
+
+  const openAddMilestone = (festId?: string) => {
+    setEditingMilestone(null);
+    setMilestoneFestId(festId);
+    setMilestoneModalOpen(true);
+  };
+
+  const openEditMilestone = (milestone: Milestone) => {
+    setEditingMilestone(milestone);
+    setMilestoneFestId(milestone.festivalId);
+    setMilestoneModalOpen(true);
   };
 
   const openFestivalInfo = (festival?: Festival) => {
@@ -158,6 +180,8 @@ function PlanivaShell() {
           onEditFestival={() => openFestivalModal('edit')}
           onAddEvent={openAddEvent}
           onEditEvent={openEditEvent}
+          onAddMilestone={() => openAddMilestone(detailsFestival.id)}
+          onEditMilestone={openEditMilestone}
         />
         <FestivalModal
           visible={festModalOpen}
@@ -168,6 +192,12 @@ function PlanivaShell() {
           visible={eventModalOpen}
           editingEvent={editingEvent}
           onClose={() => setEventModalOpen(false)}
+        />
+        <MilestoneModal
+          visible={milestoneModalOpen}
+          editingMilestone={editingMilestone}
+          defaultFestivalId={milestoneFestId}
+          onClose={() => setMilestoneModalOpen(false)}
         />
       </View>
     );
@@ -284,6 +314,8 @@ function PlanivaShell() {
               onEditTask={openEditTask}
               onOpenFestivalInfo={openFestivalInfo}
               onOpenFestivalDetails={openFestivalDetails}
+              onAddMilestone={() => openAddMilestone()}
+              onEditMilestone={openEditMilestone}
             />
           )}
           {activeTab === 'schedule' && (
@@ -341,6 +373,12 @@ function PlanivaShell() {
         initialCategory={infoTarget.category}
         festivalName={infoTarget.name}
         onClose={() => setInfoModalOpen(false)}
+      />
+      <MilestoneModal
+        visible={milestoneModalOpen}
+        editingMilestone={editingMilestone}
+        defaultFestivalId={milestoneFestId}
+        onClose={() => setMilestoneModalOpen(false)}
       />
     </View>
   );

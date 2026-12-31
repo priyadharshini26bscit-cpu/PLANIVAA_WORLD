@@ -15,12 +15,17 @@ import { ProgressBar } from '../components/ProgressBar';
 import { SearchBar } from '../components/SearchBar';
 import { getFestivalCoverImage } from '../festivalImages';
 import { usePlaniva } from '../store';
-import { FESTIVAL_CATEGORY_META, PRIORITY_META } from '../theme';
+import {
+  FESTIVAL_CATEGORY_META,
+  MILESTONE_STATUS_META,
+  PRIORITY_META,
+} from '../theme';
 import {
   FESTIVAL_CATEGORIES,
   Festival,
   FestTask,
   FestivalCategory,
+  Milestone,
   TabKey,
   TaskPriority,
 } from '../types';
@@ -40,6 +45,8 @@ interface DashboardScreenProps {
   onEditTask: (task: FestTask) => void;
   onOpenFestivalInfo: (festival: Festival) => void;
   onOpenFestivalDetails: (festival: Festival) => void;
+  onAddMilestone: () => void;
+  onEditMilestone: (milestone: Milestone) => void;
 }
 
 type ScopeMode = 'all' | 'active';
@@ -53,6 +60,8 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   onEditTask,
   onOpenFestivalInfo,
   onOpenFestivalDetails,
+  onAddMilestone,
+  onEditMilestone,
 }) => {
   const {
     state,
@@ -60,6 +69,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
     activeFestival,
     setActiveFestival,
     toggleTaskDone,
+    cycleMilestoneStatus,
   } = usePlaniva();
   const { user } = useAuth();
 
@@ -94,6 +104,17 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
         ? state.tasks
         : state.tasks.filter((t) => t.festivalId === activeFestival.id),
     [scope, state.tasks, activeFestival.id]
+  );
+
+  const scopedMilestones = useMemo(
+    () =>
+      (scope === 'all'
+        ? state.milestones
+        : state.milestones.filter((m) => m.festivalId === activeFestival.id)
+      )
+        .slice()
+        .sort((a, b) => a.targetDate.localeCompare(b.targetDate)),
+    [scope, state.milestones, activeFestival.id]
   );
 
   const overallStats = useMemo(() => {
@@ -616,6 +637,126 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
           );
         }))}
       </View>
+
+      {/* Festival Milestones Timeline */}
+      <View style={styles.sectionHeader}>
+        <View>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            Milestones
+          </Text>
+          <Text style={[styles.sectionSub, { color: colors.textSoft }]}>
+            Key target dates — tap status to update
+          </Text>
+        </View>
+        <TouchableOpacity onPress={onAddMilestone} activeOpacity={0.8}>
+          <Text style={[styles.seeAll, { color: accent }]}>+ Add</Text>
+        </TouchableOpacity>
+      </View>
+
+      {scopedMilestones.length === 0 ? (
+        <EmptyState
+          icon="flag-outline"
+          title="No milestones yet"
+          subtitle="Create checkpoints like Venue Approved, Promo Launch, or Soundcheck."
+          actionLabel="Add Milestone"
+          onAction={onAddMilestone}
+        />
+      ) : (
+        <View style={styles.listGap}>
+          {scopedMilestones.map((ms) => {
+            const sMeta = MILESTONE_STATUS_META[ms.status];
+            const sBg =
+              state.themeMode === 'dark' ? sMeta.bgDark : sMeta.bgLight;
+            const festInfo = festivalMap.get(ms.festivalId);
+            return (
+              <TouchableOpacity
+                key={ms.id}
+                activeOpacity={0.86}
+                onPress={() => onEditMilestone(ms)}
+                style={[
+                  styles.milestoneCard,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
+                <View style={[styles.msDotWrap, { backgroundColor: sBg }]}>
+                  <Ionicons
+                    name={
+                      sMeta.icon as React.ComponentProps<
+                        typeof Ionicons
+                      >['name']
+                    }
+                    size={18}
+                    color={sMeta.color}
+                  />
+                </View>
+
+                <View style={styles.msBody}>
+                  <Text
+                    style={[styles.msTitle, { color: colors.text }]}
+                    numberOfLines={1}
+                  >
+                    {ms.title}
+                  </Text>
+                  {ms.description ? (
+                    <Text
+                      style={[styles.msDesc, { color: colors.textMuted }]}
+                      numberOfLines={1}
+                    >
+                      {ms.description}
+                    </Text>
+                  ) : null}
+                  <View style={styles.taskMetaRow}>
+                    <Ionicons
+                      name="calendar-outline"
+                      size={11}
+                      color={colors.textSoft}
+                    />
+                    <Text
+                      style={[styles.taskMetaText, { color: colors.textSoft }]}
+                    >
+                      {formatShortDate(ms.targetDate)}
+                    </Text>
+                    {festInfo && scope === 'all' && (
+                      <>
+                        <Text style={{ color: colors.border }}>•</Text>
+                        <Text
+                          style={[
+                            styles.taskMetaText,
+                            { color: festInfo.color },
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {festInfo.name}
+                        </Text>
+                      </>
+                    )}
+                  </View>
+                </View>
+
+                <TouchableOpacity
+                  onPress={() => cycleMilestoneStatus(ms.id)}
+                  activeOpacity={0.8}
+                  style={[styles.msStatusPill, { backgroundColor: sBg }]}
+                  accessibilityLabel={`Milestone status ${ms.status}. Tap to change.`}
+                >
+                  <Text
+                    style={{
+                      fontSize: 10,
+                      fontWeight: '800',
+                      color: sMeta.color,
+                    }}
+                  >
+                    {ms.status}
+                  </Text>
+                </TouchableOpacity>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      )}
 
       {/* Task Progress Breakdown */}
       <View style={styles.sectionHeader}>
@@ -1241,6 +1382,37 @@ const styles = StyleSheet.create({
   priorityPill: {
     paddingHorizontal: 9,
     paddingVertical: 4,
+    borderRadius: 999,
+  },
+  milestoneCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 13,
+    gap: 11,
+  },
+  msDotWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  msBody: {
+    flex: 1,
+    gap: 2,
+  },
+  msTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  msDesc: {
+    fontSize: 11,
+  },
+  msStatusPill: {
+    paddingHorizontal: 9,
+    paddingVertical: 5,
     borderRadius: 999,
   },
 });

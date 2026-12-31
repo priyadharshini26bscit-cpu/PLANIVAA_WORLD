@@ -13,12 +13,17 @@ import { ProgressBar } from '../components/ProgressBar';
 import { getFestivalCoverImage } from '../festivalImages';
 import { getFestivalGuide } from '../festivalInfoData';
 import { usePlaniva } from '../store';
-import { EVENT_CATEGORY_META, FESTIVAL_CATEGORY_META } from '../theme';
-import { Festival, FestEvent, TabKey } from '../types';
+import {
+  EVENT_CATEGORY_META,
+  FESTIVAL_CATEGORY_META,
+  MILESTONE_STATUS_META,
+} from '../theme';
+import { Festival, FestEvent, Milestone, TabKey } from '../types';
 import {
   formatCountdownLabel,
   formatCurrency,
   formatDateRange,
+  formatShortDate,
 } from '../utils';
 
 interface FestivalDetailsScreenProps {
@@ -28,6 +33,8 @@ interface FestivalDetailsScreenProps {
   onEditFestival: () => void;
   onAddEvent: () => void;
   onEditEvent: (event: FestEvent) => void;
+  onAddMilestone: () => void;
+  onEditMilestone: (milestone: Milestone) => void;
 }
 
 export const FestivalDetailsScreen: React.FC<FestivalDetailsScreenProps> = ({
@@ -37,6 +44,8 @@ export const FestivalDetailsScreen: React.FC<FestivalDetailsScreenProps> = ({
   onEditFestival,
   onAddEvent,
   onEditEvent,
+  onAddMilestone,
+  onEditMilestone,
 }) => {
   const insets = useSafeAreaInsets();
   const {
@@ -45,6 +54,7 @@ export const FestivalDetailsScreen: React.FC<FestivalDetailsScreenProps> = ({
     activeFestival,
     setActiveFestival,
     toggleEventSaved,
+    cycleMilestoneStatus,
   } = usePlaniva();
 
   const isActive = festival.id === activeFestival.id;
@@ -62,6 +72,14 @@ export const FestivalDetailsScreen: React.FC<FestivalDetailsScreenProps> = ({
   const festTasks = useMemo(
     () => state.tasks.filter((t) => t.festivalId === festival.id),
     [state.tasks, festival.id]
+  );
+
+  const festMilestones = useMemo(
+    () =>
+      state.milestones
+        .filter((m) => m.festivalId === festival.id)
+        .sort((a, b) => a.targetDate.localeCompare(b.targetDate)),
+    [state.milestones, festival.id]
   );
 
   const doneTasks = festTasks.filter((t) => t.done).length;
@@ -400,6 +418,103 @@ export const FestivalDetailsScreen: React.FC<FestivalDetailsScreenProps> = ({
                 />
               </View>
             </View>
+
+            {/* Milestones Section */}
+            <View style={styles.sectionHeadRow}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                Milestones ({festMilestones.length})
+              </Text>
+              <TouchableOpacity onPress={onAddMilestone}>
+                <Text
+                  style={[styles.linkText, { color: festival.accentColor }]}
+                >
+                  + Add
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {festMilestones.length === 0 ? (
+              <View
+                style={[
+                  styles.emptyBox,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
+                <Text style={[styles.emptyText, { color: colors.textMuted }]}>
+                  No milestones yet for {festival.name}.
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.eventList}>
+                {festMilestones.map((ms) => {
+                  const sMeta = MILESTONE_STATUS_META[ms.status];
+                  const sBg =
+                    state.themeMode === 'dark' ? sMeta.bgDark : sMeta.bgLight;
+                  return (
+                    <TouchableOpacity
+                      key={ms.id}
+                      activeOpacity={0.85}
+                      onPress={() => onEditMilestone(ms)}
+                      style={[
+                        styles.eventRow,
+                        {
+                          backgroundColor: colors.surface,
+                          borderColor: colors.border,
+                        },
+                      ]}
+                    >
+                      <View
+                        style={[styles.eventIconBox, { backgroundColor: sBg }]}
+                      >
+                        <Ionicons
+                          name={
+                            sMeta.icon as React.ComponentProps<
+                              typeof Ionicons
+                            >['name']
+                          }
+                          size={18}
+                          color={sMeta.color}
+                        />
+                      </View>
+                      <View style={styles.eventInfo}>
+                        <Text
+                          style={[styles.eventTitle, { color: colors.text }]}
+                          numberOfLines={1}
+                        >
+                          {ms.title}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.eventMeta,
+                            { color: colors.textMuted },
+                          ]}
+                          numberOfLines={1}
+                        >
+                          Target: {formatShortDate(ms.targetDate)}
+                        </Text>
+                      </View>
+                      <TouchableOpacity
+                        onPress={() => cycleMilestoneStatus(ms.id)}
+                        style={[styles.msStatusChip, { backgroundColor: sBg }]}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 10,
+                            fontWeight: '800',
+                            color: sMeta.color,
+                          }}
+                        >
+                          {ms.status}
+                        </Text>
+                      </TouchableOpacity>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
 
             {/* Scheduled Events for this Festival */}
             <View style={styles.sectionHeadRow}>
@@ -919,6 +1034,11 @@ const styles = StyleSheet.create({
   },
   eventMeta: {
     fontSize: 12,
+  },
+  msStatusChip: {
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 999,
   },
   tradList: {
     gap: 7,

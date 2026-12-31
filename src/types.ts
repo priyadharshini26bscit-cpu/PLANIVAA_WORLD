@@ -31,6 +31,8 @@ export type ExpenseCategory =
   | 'Promo'
   | 'Misc';
 
+export type MilestoneStatus = 'Not Started' | 'In Progress' | 'Completed';
+
 export interface Festival {
   id: string;
   name: string;
@@ -80,6 +82,15 @@ export interface Expense {
   dateLabel: string;
 }
 
+export interface Milestone {
+  id: string;
+  festivalId: string;
+  title: string;
+  description?: string;
+  targetDate: string; // YYYY-MM-DD
+  status: MilestoneStatus;
+}
+
 export interface PlanivaState {
   hydrated: boolean;
   themeMode: ThemeMode;
@@ -88,6 +99,7 @@ export interface PlanivaState {
   events: FestEvent[];
   tasks: FestTask[];
   expenses: Expense[];
+  milestones: Milestone[];
 }
 
 export const FESTIVAL_CATEGORIES: FestivalCategory[] = [
@@ -120,6 +132,12 @@ export const EXPENSE_CATEGORIES: ExpenseCategory[] = [
   'Prizes',
   'Promo',
   'Misc',
+];
+
+export const MILESTONE_STATUSES: MilestoneStatus[] = [
+  'Not Started',
+  'In Progress',
+  'Completed',
 ];
 
 export const CURRENCY_OPTIONS = ['₹', '$', '€', '£'];

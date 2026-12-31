@@ -2,6 +2,7 @@ import {
   EventCategory,
   ExpenseCategory,
   FestivalCategory,
+  MilestoneStatus,
   TaskPriority,
   ThemeMode,
 } from './types';
@@ -173,4 +174,28 @@ export const PRIORITY_META: Record<
   High: { color: '#EF4444', bgLight: '#FEECEC', bgDark: '#3A2029' },
   Medium: { color: '#F59E0B', bgLight: '#FEF6E4', bgDark: '#3A2E1A' },
   Low: { color: '#10B981', bgLight: '#E8FAF3', bgDark: '#163532' },
+};
+
+export const MILESTONE_STATUS_META: Record<
+  MilestoneStatus,
+  { color: string; bgLight: string; bgDark: string; icon: string }
+> = {
+  'Not Started': {
+    color: '#64748B',
+    bgLight: '#F1F5F9',
+    bgDark: '#262B3D',
+    icon: 'ellipse-outline',
+  },
+  'In Progress': {
+    color: '#F59E0B',
+    bgLight: '#FEF6E4',
+    bgDark: '#3A2E1A',
+    icon: 'time',
+  },
+  Completed: {
+    color: '#10B981',
+    bgLight: '#E8FAF3',
+    bgDark: '#163532',
+    icon: 'checkmark-circle',
+  },
 };

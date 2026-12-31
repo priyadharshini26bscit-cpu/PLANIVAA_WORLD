@@ -43,6 +43,7 @@ export async function loadPlanivaState(): Promise<PlanivaState | null> {
       events: Array.isArray(parsed.events) ? parsed.events : [],
       tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
       expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+      milestones: Array.isArray(parsed.milestones) ? parsed.milestones : [],
     };
   } catch {
     return null;

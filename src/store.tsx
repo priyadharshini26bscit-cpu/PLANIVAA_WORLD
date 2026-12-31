@@ -14,6 +14,8 @@ import {
   Festival,
   FestEvent,
   FestTask,
+  MILESTONE_STATUSES,
+  Milestone,
   PlanivaState,
   ThemeMode,
 } from './types';
@@ -44,7 +46,14 @@ type Action =
   | { type: 'DELETE_TASK'; payload: string }
   | { type: 'ADD_EXPENSE'; payload: Omit<Expense, 'id' | 'festivalId'> }
   | { type: 'UPDATE_EXPENSE'; payload: Expense }
-  | { type: 'DELETE_EXPENSE'; payload: string };
+  | { type: 'DELETE_EXPENSE'; payload: string }
+  | {
+      type: 'ADD_MILESTONE';
+      payload: Omit<Milestone, 'id' | 'festivalId'> & { festivalId?: string };
+    }
+  | { type: 'UPDATE_MILESTONE'; payload: Milestone }
+  | { type: 'CYCLE_MILESTONE_STATUS'; payload: string }
+  | { type: 'DELETE_MILESTONE'; payload: string };
 
 const initialSeed = buildSeedState();
 const initialState: PlanivaState = {
@@ -112,6 +121,9 @@ function reducer(state: PlanivaState, action: Action): PlanivaState {
         events: state.events.filter((e) => e.festivalId !== action.payload),
         tasks: state.tasks.filter((t) => t.festivalId !== action.payload),
         expenses: state.expenses.filter((x) => x.festivalId !== action.payload),
+        milestones: state.milestones.filter(
+          (m) => m.festivalId !== action.payload
+        ),
       };
     }
 
@@ -200,6 +212,41 @@ function reducer(state: PlanivaState, action: Action): PlanivaState {
         expenses: state.expenses.filter((x) => x.id !== action.payload),
       };
 
+    case 'ADD_MILESTONE': {
+      const newMilestone: Milestone = {
+        ...action.payload,
+        id: createId('ms'),
+        festivalId: action.payload.festivalId ?? state.activeFestivalId,
+      };
+      return { ...state, milestones: [newMilestone, ...state.milestones] };
+    }
+
+    case 'UPDATE_MILESTONE':
+      return {
+        ...state,
+        milestones: state.milestones.map((m) =>
+          m.id === action.payload.id ? action.payload : m
+        ),
+      };
+
+    case 'CYCLE_MILESTONE_STATUS':
+      return {
+        ...state,
+        milestones: state.milestones.map((m) => {
+          if (m.id !== action.payload) return m;
+          const idx = MILESTONE_STATUSES.indexOf(m.status);
+          const nextStatus =
+            MILESTONE_STATUSES[(idx + 1) % MILESTONE_STATUSES.length];
+          return { ...m, status: nextStatus };
+        }),
+      };
+
+    case 'DELETE_MILESTONE':
+      return {
+        ...state,
+        milestones: state.milestones.filter((m) => m.id !== action.payload),
+      };
+
     default:
       return state;
   }
@@ -212,6 +259,7 @@ interface PlanivaContextValue {
   festivalEvents: FestEvent[];
   festivalTasks: FestTask[];
   festivalExpenses: Expense[];
+  festivalMilestones: Milestone[];
   totalSpent: number;
   completedTasksCount: number;
   pendingTasksCount: number;
@@ -237,6 +285,12 @@ interface PlanivaContextValue {
   addExpense: (expense: Omit<Expense, 'id' | 'festivalId'>) => void;
   updateExpense: (expense: Expense) => void;
   deleteExpense: (id: string) => void;
+  addMilestone: (
+    milestone: Omit<Milestone, 'id' | 'festivalId'> & { festivalId?: string }
+  ) => void;
+  updateMilestone: (milestone: Milestone) => void;
+  cycleMilestoneStatus: (id: string) => void;
+  deleteMilestone: (id: string) => void;
 }
 
 const PlanivaContext = createContext<PlanivaContextValue | null>(null);
@@ -282,6 +336,11 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
   const festivalExpenses = useMemo(
     () => state.expenses.filter((x) => x.festivalId === activeFestival.id),
     [state.expenses, activeFestival.id]
+  );
+
+  const festivalMilestones = useMemo(
+    () => state.milestones.filter((m) => m.festivalId === activeFestival.id),
+    [state.milestones, activeFestival.id]
   );
 
   const totalSpent = useMemo(
@@ -384,6 +443,27 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
     dispatch({ type: 'DELETE_EXPENSE', payload: id });
   }, []);
 
+  const addMilestone = useCallback(
+    (
+      milestone: Omit<Milestone, 'id' | 'festivalId'> & { festivalId?: string }
+    ) => {
+      dispatch({ type: 'ADD_MILESTONE', payload: milestone });
+    },
+    []
+  );
+
+  const updateMilestone = useCallback((milestone: Milestone) => {
+    dispatch({ type: 'UPDATE_MILESTONE', payload: milestone });
+  }, []);
+
+  const cycleMilestoneStatus = useCallback((id: string) => {
+    dispatch({ type: 'CYCLE_MILESTONE_STATUS', payload: id });
+  }, []);
+
+  const deleteMilestone = useCallback((id: string) => {
+    dispatch({ type: 'DELETE_MILESTONE', payload: id });
+  }, []);
+
   const value = useMemo<PlanivaContextValue>(
     () => ({
       state,
@@ -392,6 +472,7 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
       festivalEvents,
       festivalTasks,
       festivalExpenses,
+      festivalMilestones,
       totalSpent,
       completedTasksCount,
       pendingTasksCount,
@@ -412,6 +493,10 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
       addExpense,
       updateExpense,
       deleteExpense,
+      addMilestone,
+      updateMilestone,
+      cycleMilestoneStatus,
+      deleteMilestone,
     }),
     [
       state,
@@ -420,6 +505,7 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
       festivalEvents,
       festivalTasks,
       festivalExpenses,
+      festivalMilestones,
       totalSpent,
       completedTasksCount,
       pendingTasksCount,
@@ -440,6 +526,10 @@ export const PlanivaProvider: React.FC<{ children: React.ReactNode }> = ({
       addExpense,
       updateExpense,
       deleteExpense,
+      addMilestone,
+      updateMilestone,
+      cycleMilestoneStatus,
+      deleteMilestone,
     ]
   );
 
